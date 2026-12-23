@@ -10,7 +10,8 @@ Wiki pessoal de Palworld (versão 1.1) em português.
 - Fichas de Pals e itens, com receitas, drops e materiais somados desde o começo
 - Comerciantes com estoque e preço
 - Reprodução: filhote de um par, pares de um Pal, rota até um Pal com os que tenho e chance de herdar passivas
-- Montador de time, habilidades, ranking, tecnologias, construções, pesquisa, missões e expedições
+- Calculadora de captura, guias e montador de time
+- Habilidades, ranking, tecnologias, construções, pesquisa, missões e expedições
 
 O progresso fica salvo no navegador e pode ser baixado em "Meu progresso".
 

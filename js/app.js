@@ -1,11 +1,14 @@
 import { basico, carregar, esc, semAcento, $, PALS, ITENS, HAB, imgPal, imgItem } from './base.js';
 import * as P from './paginas.js';
 import { paginaMapa, sairDoMapa } from './mapa.js';
+import { captura } from './captura.js';
+import { base } from './baseplan.js';
+import { guias } from './guias.js';
 import { paginaReproducao } from './reproducao.js';
 
-const MENU = [['mapa', 'Mapa'], ['pals', 'Pals'], ['itens', 'Itens'], ['comerciantes', 'Comerciantes'], ['reproducao', 'Reprodução'], ['time', 'Time']];
-const MAIS = [['habilidades', 'Habilidades'], ['ranking', 'Ranking'], ['elementos', 'Elementos'], ['tecnologias', 'Tecnologias'], ['construcoes', 'Construções'], ['pesquisa', 'Pesquisa'], ['missoes', 'Missões'], ['expedicoes', 'Expedições'], ['progresso', 'Meu progresso'], ['fontes', 'Sobre e fontes']];
-const ROTAS = { '': P.inicio, mapa: paginaMapa, pals: (t, a, id) => id ? P.pal(t, a, id) : P.pals(t, a), itens: (t, a, id) => id ? P.item(t, a, id) : P.itens(t, a), comerciantes: P.comerciantes, reproducao: paginaReproducao, time: P.time, habilidades: P.habilidades, ranking: P.ranking, elementos: P.elementos, tecnologias: P.tecnologias, construcoes: P.construcoes, pesquisa: P.pesquisa, missoes: P.missoes, expedicoes: P.expedicoes, progresso: P.progresso, fontes: P.fontes };
+const MENU = [['mapa', 'Mapa'], ['pals', 'Pals'], ['itens', 'Itens'], ['comerciantes', 'Comerciantes'], ['reproducao', 'Reprodução'], ['time', 'Time'], ['base', 'Base']];
+const MAIS = [['guias', 'Guias'], ['captura', 'Captura'], ['habilidades', 'Habilidades'], ['ranking', 'Ranking'], ['elementos', 'Elementos'], ['tecnologias', 'Tecnologias'], ['construcoes', 'Construções'], ['pesquisa', 'Pesquisa'], ['missoes', 'Missões'], ['expedicoes', 'Expedições'], ['progresso', 'Meu progresso'], ['fontes', 'Sobre e fontes']];
+const ROTAS = { '': P.inicio, mapa: paginaMapa, pals: (t, a, id) => id ? P.pal(t, a, id) : P.pals(t, a), itens: (t, a, id) => id ? P.item(t, a, id) : P.itens(t, a), comerciantes: P.comerciantes, reproducao: paginaReproducao, time: P.time, habilidades: P.habilidades, ranking: P.ranking, elementos: P.elementos, tecnologias: P.tecnologias, construcoes: P.construcoes, pesquisa: P.pesquisa, missoes: P.missoes, expedicoes: P.expedicoes, captura, guias, base, progresso: P.progresso, fontes: P.fontes };
 
 const menu = $('#menu'), bt = $('.abre-menu'), tela = $('#conteudo');
 const lk = ([k, n]) => `<a href="#/${k}" data-k="${k}">${n}</a>`;
