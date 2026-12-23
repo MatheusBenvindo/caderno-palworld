@@ -1,3 +1,4 @@
+import { iniciar, situacao } from './sinc.js';
 import { basico, carregar, esc, semAcento, $, PALS, ITENS, HAB, imgPal, imgItem } from './base.js';
 import * as P from './paginas.js';
 import { paginaMapa, sairDoMapa } from './mapa.js';
@@ -7,26 +8,33 @@ import { guias } from './guias.js';
 import { paginaReproducao } from './reproducao.js';
 
 const MENU = [['mapa', 'Mapa'], ['pals', 'Pals'], ['itens', 'Itens'], ['comerciantes', 'Comerciantes'], ['reproducao', 'Reprodução'], ['time', 'Time'], ['base', 'Base']];
+const GRUPOS = [['Planejar', [['time', 'Time', 'item/t_itemicon_palsphere'], ['base', 'Base', 'obra/t_icon_buildobject_palboxv2'], ['captura', 'Captura', 'item/t_itemicon_palsphere_mega'], ['guias', 'Guias', 'item/t_itemicon_consume_technologybook_g1'], ['ranking', 'Ranking', 'item/t_itemicon_jewelry_battleticket']]], ['Consultar', [['comerciantes', 'Comerciantes', 'item/t_itemicon_material_money'], ['habilidades', 'Habilidades', 'item/t_itemicon_consume_skillcard_flame'], ['elementos', 'Elementos', 'ui/el_fire'], ['tecnologias', 'Tecnologias', 'item/t_itemicon_consume_technologybook_g3'], ['construcoes', 'Construções', 'obra/t_icon_buildobject_workbench']]], ['Meu jogo', [['missoes', 'Missões', 'mapa/nota'], ['pesquisa', 'Pesquisa', 'obra/t_icon_buildobject_lab'], ['expedicoes', 'Expedições', 'mapa/tesouro'], ['progresso', 'Progresso', 'mapa/torre'], ['fontes', 'Sobre e fontes', 'mapa/npc']]]];
 const MAIS = [['guias', 'Guias'], ['captura', 'Captura'], ['habilidades', 'Habilidades'], ['ranking', 'Ranking'], ['elementos', 'Elementos'], ['tecnologias', 'Tecnologias'], ['construcoes', 'Construções'], ['pesquisa', 'Pesquisa'], ['missoes', 'Missões'], ['expedicoes', 'Expedições'], ['progresso', 'Meu progresso'], ['fontes', 'Sobre e fontes']];
-const ROTAS = { '': P.inicio, mapa: paginaMapa, pals: (t, a, id) => id ? P.pal(t, a, id) : P.pals(t, a), itens: (t, a, id) => id ? P.item(t, a, id) : P.itens(t, a), comerciantes: P.comerciantes, reproducao: paginaReproducao, time: P.time, habilidades: P.habilidades, ranking: P.ranking, elementos: P.elementos, tecnologias: P.tecnologias, construcoes: P.construcoes, pesquisa: P.pesquisa, missoes: P.missoes, expedicoes: P.expedicoes, captura, guias, base, progresso: P.progresso, fontes: P.fontes };
+const ROTAS = { '': P.inicio, conectar: P.conectarPagina, mapa: paginaMapa, pals: (t, a, id) => id ? P.pal(t, a, id) : P.pals(t, a), itens: (t, a, id) => id ? P.item(t, a, id) : P.itens(t, a), comerciantes: P.comerciantes, reproducao: paginaReproducao, time: P.time, habilidades: P.habilidades, ranking: P.ranking, elementos: P.elementos, tecnologias: P.tecnologias, construcoes: P.construcoes, pesquisa: P.pesquisa, missoes: P.missoes, expedicoes: P.expedicoes, captura, guias, base, progresso: P.progresso, fontes: P.fontes };
 
 const menu = $('#menu'), bt = $('.abre-menu'), tela = $('#conteudo');
 const lk = ([k, n]) => `<a href="#/${k}" data-k="${k}">${n}</a>`;
-menu.innerHTML = MENU.map(lk).join('') + `<details><summary>Mais</summary><div>${MAIS.map(lk).join('')}</div></details>`;
+const painel = GRUPOS.map(([g, l]) => `<section><h2>${g}</h2>${l.map(([k, n, i]) => `<a href="#/${k}" data-k="${k}"><img src="img/${i}.webp" width="30" height="30" alt="">${n}</a>`).join('')}</section>`).join('');
+menu.innerHTML = MENU.map(lk).join('') + `<details><summary>Mais</summary><div class="painel">${painel}</div></details>`;
 bt.onclick = () => { const v = menu.classList.toggle('aberto'); bt.setAttribute('aria-expanded', v); };
 
 // Celular: atalhos fixos no rodapé, ao alcance do polegar.
 const rod = $('.rodape');
-rod.innerHTML = [['mapa', 'Mapa', 'viagem'], ['pals', 'Pals', 'ovo_grass'], ['itens', 'Itens', 'minerio'], ['reproducao', 'Reprodução', 'ovo_volcanic']].map(([k, n, i]) => `<a href="#/${k}" data-k="${k}"><img src="img/mapa/${i}.webp" width="24" height="24" alt="">${n}</a>`).join('') + '<button type="button" aria-expanded="false" aria-controls="menu"><span class="risco"></span>Menu</button>';
+const TR = { mapa: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>', pals: '<path d="M12 12c-3 0-5.5 3-5.5 5.400 0 1.700 1.300 2.600 2.800 2.600 1 0 1.700-.5 2.700-.5s1.700.5 2.700.5c1.500 0 2.800-.9 2.800-2.600C17.500 15 15 12 12 12z"/><circle cx="5" cy="11" r="1.900"/><circle cx="9.300" cy="6.300" r="2"/><circle cx="14.700" cy="6.300" r="2"/><circle cx="19" cy="11" r="1.900"/>', itens: '<path d="M4 10h16v10H4zM4 10V8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M10 10v4h4v-4"/>', reproducao: '<path d="M12 3c4 0 7 6 7 10.500a7 7 0 0 1-14 0C5 9 8 3 12 3zM5.300 12.500l3.200 2.200 3.500-2.700 3.500 2.700 3.200-2.200"/>', menu: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>' };
+const svg = k => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${TR[k]}</svg>`;
+rod.innerHTML = [['mapa', 'Mapa'], ['pals', 'Pals'], ['itens', 'Itens'], ['reproducao', 'Reprodução']].map(([k, n]) => `<a href="#/${k}" data-k="${k}">${svg(k)}${n}</a>`).join('') + `<button type="button" aria-expanded="false" aria-controls="folha">${svg('menu')}<span>Mais</span></button>`;
+const veu = document.createElement('div'); veu.className = 'veu'; veu.hidden = true; veu.innerHTML = `<div class="folha painel" id="folha" role="dialog" aria-modal="true" aria-label="Mais páginas" tabindex="-1">${painel}</div>`; rod.before(veu);
 const btR = $('button', rod);
-btR.onclick = () => { const v = menu.classList.toggle('aberto'); btR.setAttribute('aria-expanded', v); if (v) $('details', menu).open = true; document.body.classList.toggle('menu-aberto', v); };
+const folha = v => { veu.hidden = !v; btR.setAttribute('aria-expanded', v); $('span', btR).textContent = v ? 'Fechar' : 'Mais'; document.body.classList.toggle('menu-aberto', v); if (v) $('#folha').focus({ preventScroll: true }); };
+btR.onclick = () => folha(veu.hidden); veu.onclick = e => { if (e.target === veu || e.target.closest('a')) folha(false); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !veu.hidden) { folha(false); btR.focus(); } });
 
 let vez = 0;
 async function abrir() {
   const [cam, q] = location.hash.replace(/^#\/?/, '').split('?'), [r, ...id] = cam.split('/'), n = ++vez;
-  sairDoMapa(); menu.classList.remove('aberto'); bt.setAttribute('aria-expanded', false); $('details', menu).open = false; btR.setAttribute('aria-expanded', false); document.body.classList.remove('menu-aberto');
-  document.querySelectorAll('#menu a, .rodape a').forEach(a => a.dataset.k === r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('summary', menu).classList.toggle('aqui', MAIS.some(m => m[0] === r));
+  sairDoMapa(); menu.classList.remove('aberto'); bt.setAttribute('aria-expanded', false); $('details', menu).open = false; folha(false);
+  document.querySelectorAll('#menu a, .rodape a, .folha a').forEach(a => a.dataset.k === r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('summary', menu).classList.toggle('aqui', MAIS.some(m => m[0] === r)); btR.classList.toggle('aqui', !!r && !['mapa', 'pals', 'itens', 'reproducao'].includes(r) && r in ROTAS);
   document.body.classList.toggle('no-mapa', r === 'mapa');
   document.title = ([...MENU, ...MAIS].find(m => m[0] === r)?.[1] ? [...MENU, ...MAIS].find(m => m[0] === r)[1] + ' | ' : '') + 'Caderno de Campo: Palworld';
   scrollTo(0, 0);
@@ -38,6 +46,13 @@ async function abrir() {
   finally { clearTimeout(espera); }
 }
 addEventListener('hashchange', abrir); abrir();
+// Quando chega algo de outro aparelho, redesenha a página; o mapa só repinta os pontos.
+addEventListener('caderno:sinc', e => {
+  const r = location.hash.slice(2).split(/[/?]/)[0]; aviso.hidden = !situacao.vencida || r === 'progresso';
+  if (r === 'mapa') window.__mapa?.camada.pedir(); else if (r === 'progresso' || (e.detail.mudou && r !== 'conectar' && !document.activeElement?.matches('input, select'))) { const y = scrollY; abrir().then(() => scrollTo(0, y)); }
+});
+const aviso = document.createElement('a'); aviso.className = 'aviso-sinc'; aviso.href = '#/progresso'; aviso.hidden = true; aviso.textContent = 'O progresso parou de sincronizar: a chave do GitHub venceu. Ver como resolver'; aviso.onclick = () => { aviso.hidden = true; }; $('#conteudo').before(aviso);
+iniciar();
 
 // Busca geral: Pals, itens, habilidades e páginas.
 const cp = $('#busca'), ac = $('#achados'); let sel = -1;

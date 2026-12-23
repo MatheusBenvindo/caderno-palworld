@@ -1,5 +1,5 @@
 // Reprodução: resultado, pares, rota mais curta com o que se tem e chance de herança.
-import { carregar, basico, PALS, PAL, esc, imgPal, linkPal, escolherPal, conjunto, estado, semAcento, $, $$, num } from './base.js';
+import { carregar, basico, PALS, PAL, esc, corPal, imgPal, linkPal, escolherPal, conjunto, estado, semAcento, $, $$, num } from './base.js';
 let R;
 async function tabela() {
   if (R) return R; const d = await carregar('reproducao'); const b = atob(d.m), u = new Uint8Array(b.length);
@@ -54,7 +54,7 @@ export function chance(total, quero, bolo) {
   return s;
 }
 
-const vaga = (id, rot, i) => `<button type="button" class="vaga" data-v="${i}">${id ? `${imgPal(id, 144)}<b>${esc(PAL[id].n)}</b>` : `<span>${rot}</span>`}</button>`;
+const vaga = (id, rot, i) => `<button type="button" class="vaga ${id ? 'cheia' : ''}" ${id ? `style="${corPal(id)}"` : ''} data-v="${i}">${id ? `${imgPal(id, 144)}<b>${esc(PAL[id].n)}</b>` : `<span>${rot}</span>`}</button>`;
 const linhaPar = ([a, b, e, nota]) => `<li class="par">${linkPal(a)}<span class="op">+</span>${linkPal(b)}${(e && a !== b) || nota ? `<em>${nota || 'combinação especial'}</em>` : ''}</li>`;
 
 export async function paginaReproducao(tela, args, modo = 'filhote') {
@@ -107,7 +107,7 @@ export async function paginaReproducao(tela, args, modo = 'filhote') {
   let a = args.get('a') || null, b = args.get('b') || null;
   const des = async () => {
     const r = a && b ? await cruzar(a, b) : [];
-    F.innerHTML = `<div class="conta par2">${vaga(a, 'Escolher o primeiro pai', 0)}<span class="op g">+</span>${vaga(b, 'Escolher o segundo pai', 1)}<span class="op g igual">=</span><div class="saida">${r.length ? r.map(x => `<a href="#/pals/${x.id}">${imgPal(x.id, 144)}<b>${esc(PAL[x.id].n)}</b>${x.nota || (x.esp && a !== b) ? `<em>${x.nota || 'combinação especial'}</em>` : ''}</a>`).join('') : `<p>${a && b ? 'Esse par não gera ovo.' : 'O filhote aparece aqui'}</p>`}</div></div>${a ? `<h2>Tudo que ${esc(PAL[a].n)} pode gerar</h2><ul class="pares"></ul>` : '<p class="ajuda">Escolha um Pal para ver tudo que ele gera, ou dois para ver o filhote.</p>'}`;
+    F.innerHTML = `<div class="conta par2">${vaga(a, 'Escolher o primeiro pai', 0)}<span class="op g">+</span>${vaga(b, 'Escolher o segundo pai', 1)}<span class="op g igual">=</span><div class="saida">${r.length ? r.map(x => `<a href="#/pals/${x.id}" style="${corPal(x.id)}">${imgPal(x.id, 144)}<b>${esc(PAL[x.id].n)}</b>${x.nota || (x.esp && a !== b) ? `<em>${x.nota || 'combinação especial'}</em>` : ''}</a>`).join('') : `<p>${a && b ? 'Esse par não gera ovo.' : 'O filhote aparece aqui'}</p>`}</div></div>${a ? `<h2>Tudo que ${esc(PAL[a].n)} pode gerar</h2><ul class="pares"></ul>` : '<p class="ajuda">Escolha um Pal para ver tudo que ele gera, ou dois para ver o filhote.</p>'}`;
     if (a) { const t = R, i = t.ids.indexOf(a); $('.pares', F).innerHTML = t.ids.map((id, k) => [id, t.m[i * t.n + k]]).filter(x => x[1] < t.n).map(([id, c]) => `<li class="par"><span class="op">+</span>${linkPal(id)}<span class="op">=</span>${linkPal(t.ids[c])}</li>`).join(''); }
     $$('.vaga', F).forEach((v, i) => v.onclick = async () => { const p = await escolherPal(i ? 'Segundo pai' : 'Primeiro pai'); if (p) { i ? b = p : a = p; des(); } });
   };

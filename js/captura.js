@@ -1,5 +1,5 @@
 // Chance de captura. Fórmula obtida pela comunidade; a Pocketpair não publica uma oficial.
-import { basico, estado, esc, num, $, $$, PALS, PAL, ITEM, imgPal, imgItem, escolherPal } from './base.js';
+import { basico, estado, esc, num, corPal, $, $$, PALS, PAL, ITEM, imgPal, imgItem, escolherPal } from './base.js';
 export const ESFERAS = [['PalSphere', 7], ['PalSphere_Mega', 14], ['PalSphere_Giga', 20], ['PalSphere_Tera', 27], ['PalSphere_Master', 33], ['PalSphere_Legend', 38], ['PalSphere_Ultimate', 44], ['PalSphere_Exotic', 50], ['PalSphere_Ancient_1', 58], ['PalSphere_Ancient_2', 64]];
 export function chanceCaptura({ esfera, nivel, pv, especie = 1, estatua = 0, cabeca = false, efeitos = 0, sono = false, mundo = 1, alfa = false }) {
   const d = esfera + estatua * .5 + (cabeca ? 2 : 0) - nivel, n = Math.min(1, Math.max(0, (d + 50) / 99)), a = 1.3 ** -pv * n;
@@ -19,7 +19,7 @@ export async function captura(tela, args) {
     <div><div class="rola"><table class="empilha cap"><thead><tr><th>Esfera</th><th>Chance</th><th>Pelas costas ou com menos de 50% de PV</th><th>Esferas para 95%</th></tr></thead><tbody></tbody></table></div>
     <p class="ajuda">É uma estimativa. A Pocketpair não publica a fórmula; esta foi obtida pela comunidade, e reproduziu os números de outra calculadora com o Foxparks. O desconto do Alfa (cerca de 30%) é o ponto menos certo. A mira do jogo mostra outro número, porque soma as três balançadas de outro jeito.</p></div></div></div>`;
   const fo = $('form', tela), des = () => {
-    const p = PAL[f.pal]; $('.vaga', fo).innerHTML = `${imgPal(p.id, 144)}<b>${esc(p.n)}</b>`; $('output', fo).textContent = f.pv + '%';
+    const p = PAL[f.pal]; $('.vaga', fo).className = 'vaga cheia'; $('.vaga', fo).style.cssText = corPal(p.id); $('.vaga', fo).innerHTML = `${imgPal(p.id, 144)}<b>${esc(p.n)}</b>`; $('output', fo).textContent = f.pv + '%';
     $('tbody', tela).innerHTML = ESFERAS.map(([i, e]) => { const c = chanceCaptura({ ...f, esfera: e, pv: f.pv / 100, especie: p.cap }), t = c ** (5 / 9), real = f.pv < 50 || c >= .5 ? t : c, q = real >= 1 ? 1 : real < .0005 ? null : Math.ceil(Math.log(.05) / Math.log(1 - real)); return `<tr><th><a class="ref" href="#/itens/${i}">${imgItem(ITEM[i], 36)}<span>${esc(ITEM[i].n)}</span></a></th><td data-r="Chance"><span class="barra" style="--v:${c * 100}%"></span><b>${num(c * 100)}%</b></td><td data-r="Costas ou PV baixo"><span class="barra costas" style="--v:${t * 100}%"></span><b>${num(t * 100)}%</b></td><td data-r="Para 95%">${q ? num(q) : 'Troque'}</td></tr>`; }).join('');
   };
   fo.oninput = e => { const t = e.target; if (!t.name) return; f[t.name] = t.type === 'checkbox' ? t.checked : Math.min(t.max || 1e9, Math.max(t.min || 0, +t.value || 0)); if (t.name === 'estatua') estado.gravar('estatua', f.estatua); des(); };

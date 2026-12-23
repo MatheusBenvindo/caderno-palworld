@@ -1,4 +1,5 @@
-import { carregar, basico, estado, conjunto, alternar, esc, semAcento, num, $, $$, N, PALS, PAL, ITENS, ITEM, HAB, numPal, imgPal, imgItem, elem, elemSo, linkPal, linkItem, RAR, rarPal, emBlocos, escolherPal } from './base.js';
+import { situacao, sincronizar, conectar, desligar } from './sinc.js';
+import { carregar, basico, estado, conjunto, alternar, esc, semAcento, num, $, $$, N, PALS, PAL, ITENS, ITEM, HAB, numPal, imgPal, imgItem, elem, elemSo, COR, corPal, selo, trab, linkPal, linkItem, RAR, rarPal, emBlocos, escolherPal } from './base.js';
 import { cruzar, paresDe } from './reproducao.js';
 
 const TRAB = ['EmitFlame', 'Watering', 'Seeding', 'GenerateElectricity', 'Handcraft', 'Collection', 'Deforest', 'Mining', 'ProductMedicine', 'Cool', 'Transport', 'MonsterFarm'];
@@ -8,45 +9,45 @@ const ELS = ['Normal', 'Fire', 'Water', 'Leaf', 'Electricity', 'Ice', 'Earth', '
 export const FORTE = { Fire: ['Leaf', 'Ice'], Water: ['Fire'], Electricity: ['Water'], Earth: ['Electricity'], Leaf: ['Earth'], Ice: ['Dragon'], Dragon: ['Dark'], Dark: ['Normal'], Normal: [] };
 const fracoA = e => ELS.filter(x => FORTE[x].includes(e));
 const opt = (l, v) => l.map(([a, b]) => `<option value="${a}" ${a === v ? 'selected' : ''}>${b}</option>`).join('');
-const cx = (tela, h) => { tela.innerHTML = `<div class="pag">${h}</div>`; return tela.firstElementChild; };
+const cx = (tela, h, faixa = '') => { tela.innerHTML = `${faixa}<div class="pag">${h}</div>`; return faixa ? tela : tela.firstElementChild; };
+const botTenho = (id, t) => `<button type="button" class="tenho" data-t="${id}" aria-pressed="${t}">${t ? 'Tenho' : 'Não tenho'}</button>`;
+const fileira = sel => `<div class="elementos" role="group" aria-label="Filtrar por elemento">${ELS.map(e => `<button type="button" data-el="${e}" aria-pressed="${e === sel}" aria-label="${N.el[e]}" title="${N.el[e]}" style="--ec:${COR[e][0]}"><img class="${COR[e][1] === '#ffffff' ? '' : 'esc'}" src="img/ui/eb_${e.toLowerCase()}.webp" width="26" height="26" alt=""></button>`).join('')}</div>`;
 const naoAchou = (tela, o, volta, rot) => cx(tela, `<h1>${o}</h1><p>Este endereço não aponta para nada na wiki. <a href="${volta}">${rot}</a></p>`);
 const barra = (v, max) => `<span class="barra" style="--v:${Math.min(100, v / max * 100)}%"></span>`;
 
 export async function inicio(tela) {
   await basico(); const tenho = conjunto('tenho');
-  const p = cx(tela, `<section class="abre"><h1>Todos os Pals, onde vivem e com quem cruzam.</h1>
-    <p>Meu caderno de Palworld, na versão 1.1. Digite um nome para achar na parede ou abra o mapa.</p>
-    <div class="acha"><input id="parede" type="search" placeholder="Anubis, Fogo, Garimpo…" aria-label="Achar na parede de Pals"><a class="botao" href="#/mapa">Abrir o mapa</a></div></section>
-    <ul class="parede" aria-label="Parede de Pals"></ul>
+  const faixa = `<section class="abertura"><div><h1>Todos os Pals, onde vivem e com quem cruzam.</h1><p>Meu caderno de Palworld, na versão 1.1.</p><p class="lin"><a class="botao" href="#/mapa">Abrir o mapa</a><a class="botao vazado" href="#/reproducao">Cruzar dois Pals</a></p></div></section>`;
+  const p = cx(tela, `<div class="topo-parede"><h2>Paldeck</h2>${fileira('')}</div><ul class="parede" aria-label="Pals"></ul><button type="button" class="botao claro ver-todos"></button>
     <section class="atalhos"><div><h2>Planejar</h2><a href="#/reproducao/filhote">Que filhote nasce deste par?</a><a href="#/reproducao/rota">Como chego num Pal com os que tenho?</a><a href="#/time">Montar um time de cinco</a><a href="#/base">Planejar uma base</a><a href="#/captura">Que esfera eu uso neste Pal?</a><a href="#/ranking">Quem trabalha melhor na base?</a></div>
     <div><h2>Procurar</h2><a href="#/comerciantes">O que cada comerciante vende</a><a href="#/itens">Como fazer e onde achar um item</a><a href="#/tecnologias">O que libera em cada nível</a><a href="#/guias">Guias: torres, começo, rancho e armas</a><a href="#/mapa?nivel">Mapa colorido por nível</a></div>
-    <div><h2>Meu jogo</h2><p><b>${tenho.size}</b> de ${PALS.length} Pals marcados</p><p><b>${num(conjunto('achados').size)}</b> pontos encontrados no mapa</p><a href="#/progresso">Ver e guardar meu progresso</a></div></section>`);
-  const w = $('.parede', p);
-  w.innerHTML = PALS.map(x => `<li><a href="#/pals/${x.id}" data-i="${x.i}" style="--c:${N.cor[x.el[0]]}">${imgPal(x.id, 72)}<span>${esc(x.n)}</span></a></li>`).join('');
-  const alvo = x => x.b + ' ' + semAcento(x.el.map(e => N.el[e]).join(' ') + ' ' + Object.keys(x.w).map(k => N.trab[k]).join(' '));
-  $('#parede', p).oninput = e => { const t = semAcento(e.target.value.trim()); $$('a', w).forEach(a => { const ok = !t || alvo(PALS[a.dataset.i]).includes(t); a.parentElement.classList.toggle('fora', !ok); }); };
-  $('#parede', p).onkeydown = e => { if (e.key === 'Enter') { const a = $('li:not(.fora) a', w); if (a) location.hash = a.getAttribute('href'); } };
+    <div><h2>Meu jogo</h2><p><b>${tenho.size}</b> de ${PALS.length} Pals marcados</p><p><b>${num(conjunto('achados').size)}</b> pontos encontrados no mapa</p><a href="#/progresso">Ver e guardar meu progresso</a></div></section>`, faixa);
+  let el = '', todos = false; const w = $('.parede', p), b = $('.ver-todos', p), cabe = innerWidth <= 760 ? 42 : 112;
+  const des = () => { const l = PALS.filter(x => !el || x.el.includes(el)), v = todos || el ? l : l.slice(0, cabe); w.innerHTML = v.map(x => `<li><a href="#/pals/${x.id}" class="${tenho.has(x.id) ? 'meu' : ''}" style="${corPal(x.id)}">${imgPal(x.id, 72)}<span>${esc(x.n)}</span></a></li>`).join(''); b.hidden = v.length === l.length; b.textContent = `Mostrar os ${l.length} Pals`; };
+  b.onclick = () => { todos = true; des(); };
+  $('.elementos', p).onclick = e => { const x = e.target.closest('button'); if (!x) return; el = el === x.dataset.el ? '' : x.dataset.el; $$('button', x.parentElement).forEach(q => q.setAttribute('aria-pressed', q.dataset.el === el)); des(); };
+  des();
 }
 
 export async function pals(tela, args) {
   await basico(); const f = { q: '', el: args.get('el') || '', w: args.get('w') || '', m: '', o: 'num', so: '' };
   const p = cx(tela, `<h1>Pals</h1><div class="filtro">
     <input type="search" data-f="q" placeholder="Nome" aria-label="Nome">
-    <select data-f="el" aria-label="Elemento">${opt([['', 'Todo elemento'], ...ELS.map(e => [e, N.el[e]])], f.el)}</select>
+    <button type="button" class="abre-extra" aria-expanded="false">Mais filtros</button>${fileira(f.el)}<div class="extras">
     <select data-f="w" aria-label="Aptidão">${opt([['', 'Toda aptidão'], ...TRAB.map(e => [e, N.trab[e]])], f.w)}</select>
     <select data-f="m" aria-label="Montaria">${opt([['', 'Montaria ou não'], ...Object.entries(MONT).map(([a, b]) => [a, 'Montaria ' + b.toLowerCase()])], '')}</select>
     <select data-f="so" aria-label="Situação">${opt([['', 'Todos'], ['tenho', 'Só os que tenho'], ['falta', 'Só os que faltam'], ['not', 'Só noturnos']], '')}</select>
-    <select data-f="o" aria-label="Ordem">${opt([['num', 'Ordem do Paldeck'], ['n', 'Nome'], ['atk', 'Ataque'], ['df', 'Defesa'], ['hp', 'PV'], ['spr', 'Velocidade montado'], ['r', 'Raridade'], ['cr', 'Poder de reprodução']], 'num')}</select>
+    <select data-f="o" aria-label="Ordem">${opt([['num', 'Ordem do Paldeck'], ['n', 'Nome'], ['atk', 'Ataque'], ['df', 'Defesa'], ['hp', 'PV'], ['spr', 'Velocidade montado'], ['r', 'Raridade'], ['cr', 'Poder de reprodução']], 'num')}</select></div>
     <output></output></div><ul class="linhas pals"></ul>`);
   const des = () => {
     const t = conjunto('tenho'); let l = PALS.filter(x => (!f.q || x.b.includes(semAcento(f.q))) && (!f.el || x.el.includes(f.el)) && (!f.w || x.w[f.w]) && (!f.m || x.mt === f.m) && (!f.so || (f.so === 'not' ? x.not : f.so === 'tenho' ? t.has(x.id) : !t.has(x.id))));
     if (f.w && f.o === 'num') l.sort((a, b) => b.w[f.w] - a.w[f.w]);
     else if (f.o === 'n') l.sort((a, b) => a.n.localeCompare(b.n)); else if (f.o === 'cr') l.sort((a, b) => a.cr - b.cr); else if (f.o !== 'num') l.sort((a, b) => b[f.o] - a[f.o]);
     $('output', p).textContent = `${l.length} Pals`;
-    emBlocos($('.linhas', p), l, x => `<li><a href="#/pals/${x.id}">${imgPal(x.id, 64)}<b>${esc(x.n)}</b><i>${numPal(x)}</i></a><span class="els">${x.el.map(elemSo).join('')}</span><span class="trabs">${Object.entries(x.w).map(([k, v]) => `<span class="${k === f.w ? 'sim' : ''}">${N.trab[k]} <b>${v}</b></span>`).join('')}</span><span class="nums"><span>PV <b>${x.hp}</b></span><span>Atq <b>${x.atk}</b></span><span>Def <b>${x.df}</b></span></span><button type="button" class="tenho" data-t="${x.id}" aria-pressed="${t.has(x.id)}">${t.has(x.id) ? 'Tenho' : 'Não tenho'}</button></li>`);
+    emBlocos($('.linhas', p), l, x => `<li><a href="#/pals/${x.id}">${imgPal(x.id, 64)}<b>${esc(x.n)}</b><i>${numPal(x)}</i></a><span class="els">${x.el.map(elemSo).join('')}</span><span class="trabs">${Object.entries(x.w).map(([k, v]) => trab(k, v, k === f.w)).join('')}</span><span class="nums"><span>PV <b>${x.hp}</b></span><span>Atq <b>${x.atk}</b></span><span>Def <b>${x.df}</b></span></span>${botTenho(x.id, t.has(x.id))}</li>`);
   };
   p.addEventListener('input', e => { const k = e.target.dataset.f; if (k) { f[k] = e.target.value; des(); } });
-  p.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { const v = alternar('tenho', b.dataset.t); b.setAttribute('aria-pressed', v); b.textContent = v ? 'Tenho' : 'Não tenho'; } });
+  p.addEventListener('click', e => { const q = e.target.closest('[data-el]'); if (q) { f.el = f.el === q.dataset.el ? '' : q.dataset.el; $$('[data-el]', p).forEach(z => z.setAttribute('aria-pressed', z.dataset.el === f.el)); des(); } const x = e.target.closest('.abre-extra'); if (x) x.setAttribute('aria-expanded', $('.extras', p).classList.toggle('aberto')); const b = e.target.closest('[data-t]'); if (b) { const v = alternar('tenho', b.dataset.t); b.setAttribute('aria-pressed', v); b.textContent = v ? 'Tenho' : 'Não tenho'; } });
   des();
 }
 
@@ -56,14 +57,13 @@ export async function pal(tela, args, id) {
   const h = hab.pals[id], fr = [...new Set(x.el.flatMap(fracoA))], fo = [...new Set(x.el.flatMap(e => FORTE[e]))], vende = lojas.filter(l => l.pals?.includes(id)), ant = PALS[x.i - 1], prox = PALS[x.i + 1];
   document.title = `${x.n} | Caderno de Campo`;
   const M = k => Math.max(...PALS.map(p => p[k]));
-  const p = cx(tela, `<div class="ficha" style="--c:${N.cor[x.el[0]]}">
-    <div class="retrato">${imgPal(id, 260)}<button type="button" class="tenho" aria-pressed="${conjunto('tenho').has(id)}">${conjunto('tenho').has(id) ? 'Tenho' : 'Não tenho'}</button></div>
-    <div class="cab"><p class="num">${x.num ? 'Paldeck ' + numPal(x) : 'Fora do Paldeck'}</p><h1>${esc(x.n)}</h1><p class="els">${x.el.map(elem).join('')}</p><p class="desc">${esc(x.d)}</p>
-      <dl class="fatos"><div><dt>Raridade</dt><dd>${rarPal(x.r)} (${x.r})</dd></div><div><dt>Tamanho</dt><dd>${TAM[x.sz] || x.sz}</dd></div><div><dt>Período</dt><dd>${x.not ? 'Noturno' : 'Diurno'}</dd></div><div><dt>Fome</dt><dd>${x.fome}</dd></div><div><dt>Chance de macho</dt><dd>${x.macho}%</dd></div><div><dt>Montaria</dt><dd>${MONT[x.mt] || 'Não'}</dd></div><div><dt>Valor de venda</dt><dd>${num(x.preco)}</dd></div></dl></div></div>
+  const faixa = `<header class="faixa" style="${corPal(id)}"><div><p class="num">${x.num ? 'Paldeck ' + numPal(x) : 'Fora do Paldeck'}</p><h1>${esc(x.n)}</h1><p class="els">${x.el.map(e => selo(e)).join('')}</p>${botTenho(id, conjunto('tenho').has(id))}</div><img src="img/pal/t_${id.toLowerCase()}_icon_normal.webp" width="320" height="320" alt=""></header>`;
+  const p = cx(tela, `<p class="desc">${esc(x.d)}</p>
+    <dl class="fatos"><div><dt>Raridade</dt><dd>${rarPal(x.r)} (${x.r})</dd></div><div><dt>Tamanho</dt><dd>${TAM[x.sz] || x.sz}</dd></div><div><dt>Período</dt><dd>${x.not ? 'Noturno' : 'Diurno'}</dd></div><div><dt>Fome</dt><dd>${x.fome}</dd></div><div><dt>Chance de macho</dt><dd>${x.macho}%</dd></div><div><dt>Montaria</dt><dd>${MONT[x.mt] || 'Não'}</dd></div><div><dt>Valor de venda</dt><dd>${num(x.preco)}</dd></div></dl>
     <div class="colunas"><div>
       <h2>Habilidade de parceiro${x.ps ? ': ' + esc(x.ps) : ''}</h2>${x.pd ? `<p>${esc(x.pd)}</p><p class="ajuda">Faixas como “30 a 50%” vão do nível 1 ao 5.</p>` : '<p>Sem descrição nos dados do jogo.</p>'}
       <p>Para chegar a 4 estrelas são <b>116</b> iguais a ele: 4, 16, 32 e 64 por estrela.</p>
-      <h2>Aptidão para trabalho</h2><ul class="apt">${Object.entries(x.w).map(([k, v]) => `<li><a href="#/pals?w=${k}">${N.trab[k]}</a>${barra(v, 8)}<b>${v}</b></li>`).join('') || '<li>Não trabalha na base.</li>'}</ul>
+      <h2>Aptidão para trabalho</h2><ul class="apt">${Object.entries(x.w).map(([k, v]) => `<li><a class="tr" href="#/pals?w=${k}"><img src="img/ui/tr_${k}.webp" width="26" height="26" alt="">${N.trab[k]}</a>${barra(v, 8)}<b>${v}</b></li>`).join('') || '<li>Não trabalha na base.</li>'}</ul>
       <h2>Atributos</h2><ul class="apt">${[['PV', 'hp'], ['Ataque', 'atk'], ['Defesa', 'df'], ['Fôlego', 'stm'], ['Corrida', 'run'], ['Corrida montado', 'spr'], ['Transporte', 'tr']].map(([n, k]) => `<li><span>${n}</span>${barra(x[k], M(k))}<b>${num(x[k])}</b></li>`).join('')}</ul>
       <h2>Contra outros elementos</h2><p class="lin">Recebe mais dano de ${fr.map(elem).join('') || 'nenhum'}</p><p class="lin">Causa mais dano em ${fo.map(elem).join('') || 'nenhum'}</p>
     </div><div>
@@ -73,7 +73,7 @@ export async function pal(tela, args, id) {
       <h2>Reprodução</h2><p>Poder de reprodução <b>${num(x.cr)}</b>. ${pares.length === 1 ? 'Um par gera' : num(pares.length) + ' pares geram'} este Pal.</p><ul class="pares curta">${pares.sort((a, b) => b[2] - a[2]).slice(0, 5).map(([a, b]) => `<li class="par">${linkPal(a)}<span class="op">+</span>${linkPal(b)}</li>`).join('')}</ul><p class="lin"><a href="#/reproducao/pais?pal=${id}">Todos os pares</a><a href="#/reproducao/filhote?a=${id}">O que ele gera</a><a href="#/reproducao/rota?pal=${id}">Rota com meus Pals</a></p>
     </div></div>
     <h2>Habilidades ativas</h2><div class="rola"><table class="empilha"><thead><tr><th>Nível</th><th>Habilidade</th><th>Elemento</th><th>Poder</th><th>Recarga</th><th>Efeito</th></tr></thead><tbody>${x.sk.map(([k, l]) => { const s = HAB.ativas[k]; return `<tr><td data-r="Nível">${l}</td><th>${esc(s[0])}</th><td>${elem(s[1])}</td><td data-r="Poder">${s[2]}</td><td data-r="Recarga">${num(s[3])} s</td><td class="todo">${esc(s[4])}</td></tr>`; }).join('')}</tbody></table></div>
-    <nav class="viz" aria-label="Pals vizinhos">${ant ? linkPal(ant.id) : '<span></span>'}${prox ? linkPal(prox.id) : ''}</nav>`);
+    <nav class="viz" aria-label="Pals vizinhos">${ant ? linkPal(ant.id) : '<span></span>'}${prox ? linkPal(prox.id) : ''}</nav>`, faixa);
   $('.tenho', p).onclick = e => { const v = alternar('tenho', id); e.target.setAttribute('aria-pressed', v); e.target.textContent = v ? 'Tenho' : 'Não tenho'; };
 }
 
@@ -103,10 +103,10 @@ export async function item(tela, args, id) {
   const [fonte, lojas, obras] = await Promise.all(['fontes-itens', 'lojas', 'construcoes'].map(carregar));
   document.title = `${i.n} | Caderno de Campo`;
   const vende = lojas.flatMap(l => { const a = l.itens.find(z => z[0] === id); return a ? [[l, a[1]]] : []; }), cai = PALS.flatMap(p => p.dr.filter(d => d[0] === id).map(d => [p, d])).sort((a, b) => b[1][3] - a[1][3]), usa = ITENS.filter(z => z.rec?.some(r => r[1].some(m => m[0] === id))), ob = obras.filter(o => o.m.some(m => m[0] === id)), lo = fonte[id] || [], irm = ITENS.filter(z => z.n === i.n && z.id !== id && z.a === i.a);
-  const p = cx(tela, `<div class="ficha item r${Math.min(i.r, 4)}"><div class="retrato">${imgItem(i, 160)}</div><div class="cab"><p class="num">${RAR[Math.min(i.r, 4)] || ''}</p><h1>${esc(i.n)}</h1><p class="desc">${esc(i.d)}</p>
+  const p = cx(tela, `<div class="cab"><p class="desc">${esc(i.d)}</p>
     <dl class="fatos">${Object.entries(i.st).map(([k, v]) => `<div><dt>${STAT[k]}</dt><dd>${num(v)}</dd></div>`).join('')}<div><dt>Peso</dt><dd>${num(i.w)}</dd></div><div><dt>Valor</dt><dd>${num(i.p)}</dd></div>${i.tl ? `<div><dt>Técnica</dt><dd>nível ${i.tl}</dd></div>` : ''}</dl>
     ${i.pv.length ? `<ul class="simples">${i.pv.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : ''}${i.buff ? `<p>Efeito por ${num(i.buff[0] / 60)} min: ${i.buff[1].map(([k, v]) => `${BUFF[k] || k}${v ? (v > 0 ? ' +' : ' ') + num(v) + '%' : ''}`).join(', ')}.</p>` : ''}
-    ${irm.length ? `<p class="lin">Outras raridades: ${irm.map(z => `<a class="tag r${Math.min(z.r, 4)}" href="#/itens/${encodeURIComponent(z.id)}">${RAR[Math.min(z.r, 4)]}</a>`).join('')}</p>` : ''}</div></div>
+    ${irm.length ? `<p class="lin">Outras raridades: ${irm.map(z => `<a class="tag r${Math.min(z.r, 4)}" href="#/itens/${encodeURIComponent(z.id)}">${RAR[Math.min(z.r, 4)]}</a>`).join('')}</p>` : ''}</div>
     <div class="colunas"><div>
     ${i.rec ? `<h2>Como fazer</h2><div class="campos"><label>Quantidade<input type="number" id="qtd" min="1" max="9999" value="${i.rec[0][0]}"></label></div><div id="rec"></div>` : ''}
     ${usa.length || ob.length ? `<h2>Usado em</h2><ul class="fluxo">${usa.slice(0, 60).map(z => `<li>${linkItem(z.id)}</li>`).join('')}${ob.slice(0, 40).map(o => `<li><a class="ref" href="#/construcoes?q=${encodeURIComponent(o.n)}">${o.ic ? `<img src="img/obra/${o.ic}.webp" width="32" height="32" alt="" loading="lazy">` : ''}<span>${esc(o.n)}</span></a></li>`).join('')}</ul>${usa.length > 60 || ob.length > 40 ? `<p class="ajuda">E mais ${Math.max(0, usa.length - 60) + Math.max(0, ob.length - 40)}.</p>` : ''}` : ''}
@@ -115,7 +115,7 @@ export async function item(tela, args, id) {
     ${i.rancho ? `<h3>No Rancho</h3><p class="fluxo">${i.rancho.map(z => linkPal(z)).join('')}</p>` : ''}
     ${cai.length ? `<h3>Derrotando ou capturando</h3><ul class="tab">${cai.map(([z, d]) => `<li>${linkPal(z.id)}<span>${d[1] === d[2] ? d[1] : d[1] + ' a ' + d[2]}</span><b>${num(d[3])}%</b></li>`).join('')}</ul>` : ''}
     ${lo.length ? `<h3>Explorando</h3><ul class="tab">${lo.map(([n, c, a, b]) => `<li><span class="nome">${n}</span><span>${a === b ? a : a + ' a ' + b}</span><b>${c ? 'até ' + num(c) + '%' : ''}</b></li>`).join('')}</ul>` : ''}
-    ${!vende.length && !i.rancho && !cai.length && !lo.length ? `<p>${i.rec ? 'Só fabricando.' : 'Sem origem registrada nos dados.'}</p>` : ''}</div></div>`);
+    ${!vende.length && !i.rancho && !cai.length && !lo.length ? `<p>${i.rec ? 'Só fabricando.' : 'Sem origem registrada nos dados.'}</p>` : ''}</div></div>`, `<header class="faixa item" style="--ec:var(--raro${Math.min(i.r, 4)});--ec2:var(--raro${Math.min(i.r, 4)});--et:#fff"><div><p class="num">${RAR[Math.min(i.r, 4)] || ''}</p><h1>${esc(i.n)}</h1></div><img src="img/item/${i.ic}.webp" width="160" height="160" alt=""></header>`);
   if (i.rec) {
     const q = $('#qtd', p), des = () => {
       const n = Math.max(1, +q.value || 1); $('#rec', p).innerHTML = i.rec.map(r => { const v = Math.ceil(n / r[0]); return `<ul class="tab">${r[1].map(([m, k]) => `<li>${linkItem(m)}<b>${num(k * v)}</b></li>`).join('')}</ul><p class="ajuda">Rende ${num(r[0] * v)}. Feito em: ${r[2].join(', ')}.</p>`; }).join('');
@@ -207,7 +207,7 @@ export async function time(tela) {
   const OBJ = { 'Arco': /arco|flechas/, 'Fogo': /do tipo Fogo|Queimadura/, 'Água': /do tipo Água|Encharcado/, 'Pesca': /pesca/, 'Mais itens': /mais itens/, 'Carga': /capacidade de carga|reduz o peso/, 'Captura': /captura|esfera/, 'Cura': /recupera/ };
   const p = cx(tela, `<h1>Montar time</h1><p class="ajuda">Escolha cinco Pals e veja junto o que cada habilidade de parceiro faz e onde o time é fraco.</p><p class="lin"><span>Preencher por objetivo</span>${Object.keys(OBJ).map(o => `<button type="button" class="tag botaozinho" data-obj="${o}">${o}</button>`).join('')}</p><div class="time"></div><div id="an"></div><h2>Times salvos</h2><ul class="tab" id="sv"></ul>`);
   const des = () => {
-    $('.time', p).innerHTML = T.map((i, n) => `<div><button type="button" class="vaga" data-n="${n}">${i ? `${imgPal(i, 144)}<b>${esc(PAL[i].n)}</b>` : '<span>Escolher Pal</span>'}</button>${i ? `<button type="button" class="tira" data-tira="${n}">Tirar</button>` : ''}</div>`).join('');
+    $('.time', p).innerHTML = T.map((i, n) => `<div><button type="button" class="vaga ${i ? 'cheia' : ''}" ${i ? `style="${corPal(i)}"` : ''} data-n="${n}">${i ? `${imgPal(i, 144)}<b>${esc(PAL[i].n)}</b>` : '<span>Escolher Pal</span>'}</button>${i ? `<button type="button" class="tira" data-tira="${n}">Tirar</button>` : ''}</div>`).join('');
     const l = T.filter(Boolean).map(i => PAL[i]), at = new Set(l.flatMap(x => x.el.flatMap(e => FORTE[e]))), fr = {}; l.forEach(x => new Set(x.el.flatMap(fracoA)).forEach(e => fr[e] = (fr[e] || 0) + 1));
     $('#an', p).innerHTML = l.length ? `<div class="colunas"><div><h2>Habilidades juntas</h2><ul class="linhas hab">${l.map(x => `<li>${linkPal(x.id)}<span class="dsc">${esc(x.pd) || 'Sem descrição.'}</span></li>`).join('')}</ul></div><div><h2>Cobertura</h2><p class="lin">Forte contra ${[...at].map(elem).join('') || 'nenhum elemento'}</p><p class="lin">Falta cobrir ${ELS.filter(e => !at.has(e)).map(elem).join('') || 'nada'}</p><h2>Cuidado com</h2><p class="lin">${Object.entries(fr).sort((a, b) => b[1] - a[1]).map(([e, n]) => `${elem(e)}<small>${n} de ${l.length}</small>`).join('') || 'Nenhuma fraqueza'}</p><div class="acha"><input type="text" id="nt" placeholder="Nome do time" aria-label="Nome do time" maxlength="40"><button type="button" class="botao" data-salva>Salvar time</button></div></div></div>` : '';
     $('#sv', p).innerHTML = salvos.map((s, n) => `<li><button type="button" class="ref" data-abre="${n}"><b>${esc(s.n)}</b>${s.t.filter(Boolean).map(i => imgPal(i, 32)).join('')}</button><button type="button" class="tira" data-apaga="${n}">Apagar</button></li>`).join('') || '<li>Nenhum time salvo ainda.</li>';
@@ -215,11 +215,44 @@ export async function time(tela) {
   p.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.n) { const i = await escolherPal('Pal para o time', x => !T.includes(x.id)); if (i) T[d.n] = i; } else if (d.obj) { const l = PALS.filter(x => OBJ[d.obj].test(x.pd)).sort((x, y) => y.atk - x.atk).slice(0, 5).map(x => x.id); T = [0, 1, 2, 3, 4].map(n => l[n] || null); } else if (d.tira) T[d.tira] = null; else if ('salva' in d) { salvos.push({ n: $('#nt', p).value.trim() || `Time ${salvos.length + 1}`, t: [...T] }); estado.gravar('times', salvos); } else if (d.abre) T = [...salvos[d.abre].t]; else if (d.apaga) { salvos.splice(d.apaga, 1); estado.gravar('times', salvos); } estado.gravar('time', T); des(); }; des();
 }
 
+const horaDe = t => t ? new Date(t).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+const NOVA_CHAVE = 'https://github.com/settings/tokens/new?scopes=gist&description=Caderno%20Palworld';
+function painelSinc(s) {
+  if (!situacao.ligado) {
+    s.innerHTML = `<h2>Usar no PC e no celular</h2><p>Hoje o progresso está só neste aparelho. Conecte sua conta do GitHub e ele passa a ser o mesmo em todos. Cada pessoa usa a própria conta: ninguém vê nem muda o progresso de outra.</p>
+      <ol><li><a href="${NOVA_CHAVE}" target="_blank" rel="noopener noreferrer">Crie uma chave no GitHub</a>. A página já abre com a única permissão necessária, <b>gist</b>. Escolha a validade e toque em Generate token.</li><li>Copie a chave e cole aqui:</li></ol>
+      <form class="acha"><input type="password" name="chave" autocomplete="off" spellcheck="false" placeholder="ghp_…" aria-label="Chave do GitHub" required><button class="botao">Conectar</button></form><p role="status" class="msg"></p>
+      <p class="ajuda">A chave fica guardada neste navegador e só é enviada ao GitHub. Ela não abre seus repositórios. O progresso vai para um Gist secreto: não aparece no seu perfil, mas quem tiver o endereço dele consegue ler.</p>`;
+    $('form', s).onsubmit = async e => { e.preventDefault(); const b = $('button', s), m = $('.msg', s), c = e.target.chave; b.disabled = true; m.textContent = 'Conectando…'; try { await conectar(c.value); } catch (x) { m.textContent = x.message; b.disabled = false; } };
+    return;
+  }
+  s.innerHTML = `<h2>Sincronizado com o GitHub</h2><p role="status">${situacao.erro ? `<b>${esc(situacao.erro)}</b>` : `Última vez: ${horaDe(situacao.quando)}.`}</p>
+    <div class="acha">${situacao.vencida ? `<a class="botao" href="${NOVA_CHAVE}" target="_blank" rel="noopener noreferrer">Criar outra chave</a>` : '<button type="button" class="botao" data-qr>Conectar outro aparelho</button><button type="button" class="botao claro" data-ja>Sincronizar agora</button>'}<button type="button" class="botao claro" data-sai>Desconectar este aparelho</button></div><div class="qr" hidden></div>`;
+  s.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ('ja' in b.dataset) { b.disabled = true; await sincronizar(); }
+    if ('sai' in b.dataset) desligar();
+    if ('qr' in b.dataset) {
+      const q = $('.qr', s); if (!q.hidden) { q.hidden = true; q.innerHTML = ''; b.textContent = 'Conectar outro aparelho'; return; }
+      const { default: qrcode } = await import('../lib/qrcode.mjs'), g = qrcode(0, 'M'); g.addData(`${location.origin}${location.pathname}#/conectar?k=${situacao.chave}`); g.make();
+      q.innerHTML = `${g.createSvgTag({ cellSize: 5, margin: 20, scalable: true })}<p>Aponte a câmera do celular e abra o link. Este código contém sua chave: não mande print dele para ninguém. Ele some em um minuto.</p>`; q.hidden = false; b.textContent = 'Esconder código';
+      setTimeout(() => { if (q.isConnected && !q.hidden) { q.hidden = true; q.innerHTML = ''; b.textContent = 'Conectar outro aparelho'; } }, 60000);
+    }
+  };
+}
+export async function conectarPagina(tela, args) {
+  const k = args.get('k'); history.replaceState(null, '', '#/conectar');
+  if (!k) { location.replace('#/progresso'); return; }
+  const p = cx(tela, `<h1>Conectar este aparelho</h1><p>O progresso daqui será juntado ao que está no GitHub. Continue só se foi você quem abriu o código no outro aparelho.</p><div class="acha"><button type="button" class="botao">Conectar</button><a class="botao claro" href="#/progresso">Cancelar</a></div><p role="status"></p>`);
+  $('button', p).onclick = async e => { e.target.disabled = true; const m = $('[role=status]', p); m.textContent = 'Conectando…'; try { await conectar(k); location.hash = '#/progresso'; } catch (x) { m.textContent = x.message; e.target.disabled = false; } };
+}
+
 export async function progresso(tela) {
   await basico(); const C = await carregar('mapa'), t = conjunto('tenho'), a = conjunto('achados'), c = {}; a.forEach(k => { const i = k.split(':')[0]; c[i] = (c[i] || 0) + 1; });
   const col = Object.keys(C).filter(i => ['Efígies', 'Colecionáveis', 'Localizações'].includes(C[i].g));
-  const p = cx(tela, `<h1>Meu progresso</h1><p class="grande">${t.size} <small>de ${PALS.length} Pals</small></p>${barra(t.size, PALS.length)}<h2>No mapa</h2><ul class="apt">${col.map(i => { const n = C[i].p.length + C[i].t.length; return `<li><a href="#/mapa?ver=${i}">${C[i].n}</a>${barra(c[i] || 0, n)}<b>${c[i] || 0} de ${num(n)}</b></li>`; }).join('')}</ul>
-    <h2>Guardar uma cópia</h2><p>Tudo fica salvo só neste navegador. Baixe uma cópia para usar em outro aparelho ou para não perder se limpar o histórico.</p><div class="acha"><button type="button" class="botao" id="bx">Baixar cópia</button><label class="botao claro">Abrir cópia<input type="file" accept="application/json" hidden></label></div><p id="msg" role="status"></p>`);
+  const p = cx(tela, `<h1>Meu progresso</h1><p class="grande">${t.size} <small>de ${PALS.length} Pals</small></p>${barra(t.size, PALS.length)}<section class="conta-gh" id="sinc"></section><h2>No mapa</h2><ul class="apt">${col.map(i => { const n = C[i].p.length + C[i].t.length; return `<li><a href="#/mapa?ver=${i}">${C[i].n}</a>${barra(c[i] || 0, n)}<b>${c[i] || 0} de ${num(n)}</b></li>`; }).join('')}</ul>
+    <h2>Guardar uma cópia</h2><p>Um arquivo com tudo que você marcou, para guardar onde quiser.</p><div class="acha"><button type="button" class="botao claro" id="bx">Baixar cópia</button><label class="botao claro">Abrir cópia<input type="file" accept="application/json" hidden></label></div><p id="msg" role="status"></p>`);
+  painelSinc($('#sinc', p));
   $('#bx', p).onclick = () => { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([JSON.stringify(estado.tudo())], { type: 'application/json' })); l.download = 'caderno-palworld.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); };
   $('input[type=file]', p).onchange = async e => { try { const o = JSON.parse(await e.target.files[0].text()); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0; estado.trocar(o); await progresso(tela); $('#msg', tela).textContent = 'Cópia aberta.'; } catch { $('#msg', p).textContent = 'Este arquivo não é uma cópia do caderno. Escolha o caderno-palworld.json que você baixou aqui.'; } };
 }

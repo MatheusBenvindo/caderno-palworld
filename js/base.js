@@ -11,17 +11,57 @@ export const num = n => Number(n).toLocaleString('pt-BR', { maximumFractionDigit
 export const $ = (s, e = document) => e.querySelector(s);
 export const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 
-const CHAVE = 'caderno-palworld';
-let guardado = {};
-try { guardado = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { /* sem armazenamento */ }
+const CHAVE = 'caderno-palworld', CARIMBOS = 'caderno-palworld-horas';
+const LISTAS = ['tenho', 'achados', 'pesquisa', 'missoes'], SO_AQUI = ['mapaArea', 'mapaFiltros', 'mapaFechados', 'mapaEsconder'], SOMA = ['bases', 'times'];
+const abrirChave = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+let guardado = abrirChave(CHAVE), horas = abrirChave(CARIMBOS);
+const vivos = {};
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(guardado)); localStorage.setItem(CARIMBOS, JSON.stringify(horas)); } catch { /* segue só na memória */ } };
+const refazer = k => { const s = vivos[k]; if (s) { s.clear(); (guardado[k] || []).forEach(i => s.add(i)); } };
+// Guarda a hora de cada mudança: positiva para marcado, negativa para desmarcado.
+function carimbar(k, novo) {
+  if (SO_AQUI.includes(k)) return; const t = Date.now();
+  if (!LISTAS.includes(k)) { horas[k] = t; return; }
+  const h = horas[k] ??= {}, era = new Set(guardado[k] || []), vai = new Set(novo);
+  vai.forEach(i => { if (!era.has(i)) h[i] = t; }); era.forEach(i => { if (!vai.has(i)) h[i] = -t; });
+}
 export const estado = {
   ler: (k, padrao) => guardado[k] ?? padrao,
-  gravar(k, v) { guardado[k] = v; try { localStorage.setItem(CHAVE, JSON.stringify(guardado)); } catch { /* segue só na memória */ } },
+  gravar(k, v) { carimbar(k, v); guardado[k] = v; salvar(); if (vivos[k]) refazer(k); if (!SO_AQUI.includes(k)) dispatchEvent(new Event('caderno:gravou')); },
   tudo: () => guardado,
-  trocar(o) { guardado = o; try { localStorage.setItem(CHAVE, JSON.stringify(o)); } catch { /* idem */ } },
+  trocar(o) { for (const k of LISTAS) carimbar(k, Array.isArray(o[k]) ? o[k] : []); for (const k in o) if (!LISTAS.includes(k)) carimbar(k, o[k]); guardado = o; salvar(); LISTAS.forEach(refazer); dispatchEvent(new Event('caderno:gravou')); },
 };
-export const conjunto = k => new Set(estado.ler(k, []));
-export const alternar = (k, id) => { const c = conjunto(k); c.has(id) ? c.delete(id) : c.add(id); estado.gravar(k, [...c]); return c.has(id); };
+addEventListener('storage', e => { if (e.key === CHAVE || e.key === CARIMBOS) { guardado = abrirChave(CHAVE); horas = abrirChave(CARIMBOS); LISTAS.forEach(refazer); } });
+// O mesmo Set para todas as telas, para que uma mudança vinda de outro aparelho apareça em todas.
+export const conjunto = k => vivos[k] ??= new Set(guardado[k] || []);
+export const alternar = (k, id) => { const c = new Set(conjunto(k)); c.has(id) ? c.delete(id) : c.add(id); estado.gravar(k, [...c]); return c.has(id); };
+
+// Formato que viaja entre aparelhos: { listas: { tenho: { id: hora } }, valores: { bases: [hora, valor] } }.
+export const sinc = {
+  sair() {
+    const o = { v: 1, listas: {}, valores: {} };
+    for (const k of LISTAS) { const h = { ...horas[k] }; (guardado[k] || []).forEach(i => { if (!(h[i] > 0)) h[i] = 1; }); o.listas[k] = h; }
+    for (const k in guardado) if (!LISTAS.includes(k) && !SO_AQUI.includes(k)) o.valores[k] = [horas[k] || 1, guardado[k]];
+    return o;
+  },
+  juntar(la) {
+    const aqui = sinc.sair(), novo = { ...guardado }; let mudou = false;
+    for (const k of LISTAS) {
+      const h = aqui.listas[k];
+      for (const [i, t] of Object.entries(la.listas?.[k] || {})) if (typeof t === 'number' && (!(i in h) || Math.abs(t) > Math.abs(h[i]))) { if ((h[i] > 0) !== (t > 0)) mudou = true; h[i] = t; }
+      horas[k] = h; if (k in guardado || Object.keys(h).length) novo[k] = Object.keys(h).filter(i => h[i] > 0);
+    }
+    for (const [k, par] of Object.entries(la.valores || {})) {
+      if (!Array.isArray(par) || LISTAS.includes(k) || SO_AQUI.includes(k)) continue; const [t, v] = par, meu = aqui.valores[k];
+      if (meu && JSON.stringify(meu[1]) === JSON.stringify(v)) { horas[k] = Math.max(t, meu[0]); continue; }
+      // Primeira vez juntando: bases e times dos dois lados são mantidos.
+      if (meu && SOMA.includes(k) && !horas._junto && Array.isArray(v) && Array.isArray(meu[1])) { const tem = new Set(v.map(x => JSON.stringify(x))); novo[k] = [...v, ...meu[1].filter(x => !tem.has(JSON.stringify(x)))]; horas[k] = Date.now(); mudou = true; continue; }
+      if (!meu || t > meu[0] || (meu[0] === 1 && t === 1)) { novo[k] = v; horas[k] = t; mudou = true; }
+    }
+    horas._junto = 1; guardado = novo; salvar(); LISTAS.forEach(refazer); return mudou;
+  },
+  igual(a, b) { const f = o => JSON.stringify(o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).sort().map(k => [k, f(o[k])]) : o); return f({ l: a.listas || {}, v: a.valores || {} }) === f({ l: b.listas, v: b.valores }); },
+};
 
 export let N = {}, PALS = [], PAL = {}, ITENS = [], ITEM = {}, HAB = {};
 export async function basico() {
@@ -32,10 +72,15 @@ export async function basico() {
   i.forEach(x => { x.busca = semAcento(x.n); ITEM[x.id] = x; });
 }
 
+// Cor de cada elemento, com o texto que contrasta sobre ela.
+export const COR = {'Fire': ['#c2451f', '#ffffff'], 'Water': ['#24699f', '#ffffff'], 'Leaf': ['#47782a', '#ffffff'], 'Electricity': ['#edbf2b', '#12303a'], 'Ice': ['#86cbdb', '#12303a'], 'Earth': ['#8c5a26', '#ffffff'], 'Dark': ['#5a2e52', '#ffffff'], 'Dragon': ['#6d43a3', '#ffffff'], 'Normal': ['#cbbfb1', '#12303a']};
+export const corPal = id => { const e = PAL[id].el, a = COR[e[0]] || COR.Normal, b = COR[e[1]] || a; return `--ec:${a[0]};--et:${a[1]};--ec2:${b[0]}`; };
+export const selo = (e, extra = '') => `<span class="selo" style="--ec:${COR[e][0]};--et:${COR[e][1]}"><img class="${COR[e][1] === '#ffffff' ? '' : 'esc'}" src="img/ui/eb_${e.toLowerCase()}.webp" width="20" height="20" alt="">${N.el[e]}${extra}</span>`;
+export const trab = (k, v, sim) => `<span class="tr ${sim ? 'sim' : ''}" title="${N.trab[k]}"><img src="img/ui/tr_${k}.webp" width="26" height="26" alt=""><span class="tn">${N.trab[k]}</span> <b>${v}</b></span>`;
 export const numPal = p => p.num ? String(p.num).padStart(3, '0') + p.suf : 'extra';
 export const fotoPal = (id, grande) => `img/${grande ? 'pal' : 'mini'}/t_${id.toLowerCase()}_icon_normal.webp`;
-export const imgPal = (id, t = 48) => `<img src="${fotoPal(id, t > 112)}" width="${t}" height="${t}" alt="" loading="lazy">`;
-export const imgItem = (it, t = 36) => it?.ic ? `<img src="img/item/${it.ic}.webp" width="${t}" height="${t}" alt="" loading="lazy">` : '';
+export const imgPal = (id, t = 48) => `<img class="fp" style="--ec:${(COR[PAL[id].el[0]] || COR.Normal)[0]}" src="${fotoPal(id, t > 112)}" width="${t}" height="${t}" alt="" loading="lazy">`;
+export const imgItem = (it, t = 36) => it?.ic ? `<img class="fi q${Math.min(it.r, 4)}" src="img/item/${it.ic}.webp" width="${t}" height="${t}" alt="" loading="lazy">` : '';
 export const elem = e => `<span class="el" style="--c:${N.cor[e]}"><img src="img/ui/el_${e.toLowerCase()}.webp" width="20" height="20" alt="">${N.el[e]}</span>`;
 export const elemSo = e => `<img class="elso" src="img/ui/el_${e.toLowerCase()}.webp" width="20" height="20" alt="${N.el[e]}" title="${N.el[e]}">`;
 export const linkPal = (id, extra = '') => PAL[id] ? `<a class="ref" href="#/pals/${id}">${imgPal(id, 32)}<span>${esc(PAL[id].n)}</span>${extra}</a>` : esc(id);
