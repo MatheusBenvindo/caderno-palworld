@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caderno de Campo: Palworld</title>
+<meta name="description" content="Wiki pessoal de Palworld: mapa interativo, Pals, itens, comerciantes, reprodução e base.">
+<meta name="theme-color" content="#12303a">
+<link rel="icon" href="img/mapa/torre.webp">
+<link rel="preload" href="lib/fontes/sofia-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+  <a class="marca" href="#/">Caderno de Campo<small>Palworld</small></a>
+  <button class="abre-menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <nav id="menu" aria-label="Seções"></nav>
+  <div class="busca" role="search">
+    <input id="busca" type="search" placeholder="Buscar Pal, item, técnica…" autocomplete="off" aria-label="Buscar em toda a wiki" aria-controls="achados">
+    <div id="achados" hidden></div>
+  </div>
+</header>
+<main id="conteudo" tabindex="-1"></main>
+<noscript>Ative o JavaScript para abrir a wiki.</noscript>
+<script src="lib/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
