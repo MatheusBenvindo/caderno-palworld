@@ -77,15 +77,15 @@ export async function paginaReproducao(tela, args, modo = 'filhote') {
   if (modo === 'rota') {
     const tenho = conjunto('tenho'); let alvo = args.get('pal') || null, busca = '';
     const des = async () => {
-      F.innerHTML = `<div class="conta"><div>${vaga(alvo, 'Escolher o objetivo', 0)}</div><div class="res" id="rota"></div></div><h2>Pals que eu tenho <small id="qt"></small></h2><p class="ajuda">Toque nos que você já capturou. A lista fica salva neste navegador e é a mesma da página de Pals.</p><input type="search" placeholder="Filtrar pelo nome" aria-label="Filtrar meus Pals" value="${esc(busca)}"><div class="mural"></div>`;
+      F.innerHTML = `<div class="conta"><div>${vaga(alvo, 'Escolher o objetivo', 0)}</div><div class="res" id="rota"></div></div><h2>Pals que eu tenho <small id="qt"></small></h2><p class="ajuda">Toque nos que você já capturou. A lista fica salva neste navegador e é a mesma da página de Pals.</p><input type="search" placeholder="Filtrar pelo nome" aria-label="Filtrar meus Pals" value="${esc(busca)}"><div class="mural"></div><button type="button" class="botao ver-rota"></button>`;
       const m = () => { $('.mural', F).innerHTML = PALS.filter(p => p.b.includes(semAcento(busca))).map(p => `<button type="button" data-id="${p.id}" aria-pressed="${tenho.has(p.id)}">${imgPal(p.id, 64)}<span>${esc(p.n)}</span></button>`).join(''); };
       const calc = async () => {
         $('#qt', F).textContent = tenho.size; const c = $('#rota', F);
         if (!alvo || tenho.size < 1) { c.innerHTML = '<p class="ajuda">Escolha o Pal que você quer e marque abaixo os que você já tem. Uma rota curta aparece aqui.</p>'; return; }
-        const r = await rota([...tenho], alvo);
+        const r = await rota([...tenho], alvo); $('.ver-rota', F).textContent = r === null ? 'Ainda sem rota' : r.length ? `Ver rota: ${r.length} ${r.length === 1 ? 'cruzamento' : 'cruzamentos'}` : 'Você já tem este Pal';
         c.innerHTML = r === null ? `<h2>Sem rota com esses Pals</h2><p>Nenhuma sequência de cruzamentos chega em ${esc(PAL[alvo].n)}. Capture outra espécie e marque na lista.</p>` : !r.length ? `<h2>Você já tem ${esc(PAL[alvo].n)}</h2>` : `<h2>${r.length} ${r.length === 1 ? 'cruzamento' : 'cruzamentos'} até ${esc(PAL[alvo].n)}</h2><ol class="passos">${r.map(([a, b, f]) => `<li>${linkPal(a)}<span class="op">+</span>${linkPal(b)}<span class="op">=</span>${linkPal(f)}</li>`).join('')}</ol>`;
       };
-      m(); calc(); const q = $('input[type=search]', F); q.oninput = () => { busca = q.value; m(); };
+      m(); calc(); $('.ver-rota', F).onclick = () => scrollTo({ top: 0, behavior: 'smooth' }); const q = $('input[type=search]', F); q.oninput = () => { busca = q.value; m(); };
       $('.mural', F).onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; const i = b.dataset.id; tenho.has(i) ? tenho.delete(i) : tenho.add(i); estado.gravar('tenho', [...tenho]); b.setAttribute('aria-pressed', tenho.has(i)); calc(); };
       $('.vaga', F).onclick = async () => { const p = await escolherPal('Qual Pal você quer?'); if (p) { alvo = p; des(); } };
     };
@@ -94,7 +94,7 @@ export async function paginaReproducao(tela, args, modo = 'filhote') {
   if (modo === 'heranca') {
     let de = args.get('de') || null, para = args.get('pal') || null;
     const des = async () => {
-      F.innerHTML = `<h2>Levar uma passiva de um Pal para outro</h2><div class="conta">${vaga(de, 'Pal que tem a passiva', 0)}<span class="op g">até</span>${vaga(para, 'Pal que vai receber', 1)}<div class="res" id="lin"></div></div>
+      F.innerHTML = `<h2>Levar uma passiva de um Pal para outro</h2><div class="conta par2">${vaga(de, 'Pal que tem a passiva', 0)}<span class="op g">até</span>${vaga(para, 'Pal que vai receber', 1)}<div class="res" id="lin"></div></div>
       <h2>Chance de herdar</h2><p class="ajuda">Conta por ovo, antes de mutação. Some as passivas diferentes que os dois pais têm juntos.</p>
       <div class="campos"><label>Passivas diferentes nos pais<input type="number" min="1" max="8" value="4" id="tot"></label><label>Quantas delas você quer no filhote<input type="number" min="1" max="4" value="2" id="qr"></label><label class="cx"><input type="checkbox" id="bolo"> Usar Bolo Especial</label></div><p class="grande" id="ch"></p><p id="ovos"></p>`;
       const c = () => { const p = chance(+$('#tot', F).value, +$('#qr', F).value, $('#bolo', F).checked); $('#ch', F).textContent = num(p * 100) + '%'; $('#ovos', F).textContent = p ? `Em média, 1 a cada ${num(Math.ceil(1 / p * 10) / 10)} ovos traz todas as que você quer.` : 'Não dá: você pediu mais passivas do que os pais têm.'; };
@@ -107,7 +107,7 @@ export async function paginaReproducao(tela, args, modo = 'filhote') {
   let a = args.get('a') || null, b = args.get('b') || null;
   const des = async () => {
     const r = a && b ? await cruzar(a, b) : [];
-    F.innerHTML = `<div class="conta">${vaga(a, 'Escolher o primeiro pai', 0)}<span class="op g">+</span>${vaga(b, 'Escolher o segundo pai', 1)}<span class="op g">=</span><div class="saida">${r.length ? r.map(x => `<a href="#/pals/${x.id}">${imgPal(x.id, 144)}<b>${esc(PAL[x.id].n)}</b>${x.nota || (x.esp && a !== b) ? `<em>${x.nota || 'combinação especial'}</em>` : ''}</a>`).join('') : `<p>${a && b ? 'Esse par não gera ovo.' : 'O filhote aparece aqui'}</p>`}</div></div>${a ? `<h2>Tudo que ${esc(PAL[a].n)} pode gerar</h2><ul class="pares"></ul>` : '<p class="ajuda">Escolha um Pal para ver tudo que ele gera, ou dois para ver o filhote.</p>'}`;
+    F.innerHTML = `<div class="conta par2">${vaga(a, 'Escolher o primeiro pai', 0)}<span class="op g">+</span>${vaga(b, 'Escolher o segundo pai', 1)}<span class="op g igual">=</span><div class="saida">${r.length ? r.map(x => `<a href="#/pals/${x.id}">${imgPal(x.id, 144)}<b>${esc(PAL[x.id].n)}</b>${x.nota || (x.esp && a !== b) ? `<em>${x.nota || 'combinação especial'}</em>` : ''}</a>`).join('') : `<p>${a && b ? 'Esse par não gera ovo.' : 'O filhote aparece aqui'}</p>`}</div></div>${a ? `<h2>Tudo que ${esc(PAL[a].n)} pode gerar</h2><ul class="pares"></ul>` : '<p class="ajuda">Escolha um Pal para ver tudo que ele gera, ou dois para ver o filhote.</p>'}`;
     if (a) { const t = R, i = t.ids.indexOf(a); $('.pares', F).innerHTML = t.ids.map((id, k) => [id, t.m[i * t.n + k]]).filter(x => x[1] < t.n).map(([id, c]) => `<li class="par"><span class="op">+</span>${linkPal(id)}<span class="op">=</span>${linkPal(t.ids[c])}</li>`).join(''); }
     $$('.vaga', F).forEach((v, i) => v.onclick = async () => { const p = await escolherPal(i ? 'Segundo pai' : 'Primeiro pai'); if (p) { i ? b = p : a = p; des(); } });
   };

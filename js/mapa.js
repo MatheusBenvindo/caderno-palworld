@@ -128,7 +128,7 @@ export async function paginaMapa(tela, args) {
     else if (d.op === 'nada') { ligados.clear(); palsLig.clear(); nivel = false; guardar(); desenharPainel(); }
     camada.pedir();
   });
-  const mostrar = v => { painel.hidden = !v; botao.setAttribute('aria-expanded', v); tela.firstElementChild.classList.toggle('com-painel', v); mapa.invalidateSize({ pan: false }); };
+  const mostrar = v => { painel.hidden = !v; botao.setAttribute('aria-expanded', v); botao.textContent = v && innerWidth <= 760 ? 'Fechar' : 'Filtros'; tela.firstElementChild.classList.toggle('com-painel', v); mapa.invalidateSize({ pan: false }); };
   botao.onclick = () => mostrar(painel.hidden);
   desenharPainel(); mostrar(innerWidth > 1000);
 

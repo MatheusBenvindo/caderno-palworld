@@ -66,6 +66,6 @@ export function escolherPal(titulo = 'Escolha um Pal', filtro = () => true) {
     q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('button', m)?.click(); } };
     m.onclick = e => { const b = e.target.closest('[data-id]'); if (b) d.close(b.dataset.id); };
     d.onclose = () => { ok(d.returnValue || null); d.remove(); };
-    d.showModal(); q.focus();
+    d.showModal(); if (matchMedia('(hover: hover)').matches) q.focus(); else document.activeElement?.blur();
   });
 }
