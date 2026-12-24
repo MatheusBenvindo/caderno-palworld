@@ -1,3 +1,4 @@
+import { FAIXAS, LISTAS, notas, letra } from './nota.js';
 import { situacao, sincronizar, conectar, desligar } from './sinc.js';
 import { carregar, basico, estado, conjunto, alternar, esc, semAcento, num, $, $$, N, PALS, PAL, ITENS, ITEM, HAB, numPal, imgPal, imgItem, elem, elemSo, COR, corPal, selo, trab, linkPal, linkItem, RAR, rarPal, emBlocos, escolherPal } from './base.js';
 import { cruzar, paresDe } from './reproducao.js';
@@ -30,21 +31,22 @@ export async function inicio(tela) {
 }
 
 export async function pals(tela, args) {
-  await basico(); const f = { q: '', el: args.get('el') || '', w: args.get('w') || '', m: '', o: 'num', so: '' };
-  const p = cx(tela, `<h1>Pals</h1><div class="filtro">
+  await basico(); const f = { q: '', el: args.get('el') || '', w: args.get('w') || '', m: '', o: 'num', so: '', fx: '' }, G = notas().geral;
+  const p = cx(tela, `<div class="titulo"><h1>Pals</h1><a class="botao claro" href="#/ranking/geral">Ver classificação</a></div><div class="filtro">
     <input type="search" data-f="q" placeholder="Nome" aria-label="Nome">
     <button type="button" class="abre-extra" aria-expanded="false">Mais filtros</button>${fileira(f.el)}<div class="extras">
     <select data-f="w" aria-label="Aptidão">${opt([['', 'Toda aptidão'], ...TRAB.map(e => [e, N.trab[e]])], f.w)}</select>
     <select data-f="m" aria-label="Montaria">${opt([['', 'Montaria ou não'], ...Object.entries(MONT).map(([a, b]) => [a, 'Montaria ' + b.toLowerCase()])], '')}</select>
     <select data-f="so" aria-label="Situação">${opt([['', 'Todos'], ['tenho', 'Só os que tenho'], ['falta', 'Só os que faltam'], ['not', 'Só noturnos']], '')}</select>
-    <select data-f="o" aria-label="Ordem">${opt([['num', 'Ordem do Paldeck'], ['n', 'Nome'], ['atk', 'Ataque'], ['df', 'Defesa'], ['hp', 'PV'], ['spr', 'Velocidade montado'], ['r', 'Raridade'], ['cr', 'Poder de reprodução']], 'num')}</select></div>
+    <select data-f="fx" aria-label="Classificação">${opt([['', 'Toda classificação'], ...FAIXAS.map(x => [x, 'Classificação ' + x])], '')}</select>
+    <select data-f="o" aria-label="Ordem">${opt([['num', 'Ordem do Paldeck'], ['nota', 'Classificação'], ['n', 'Nome'], ['atk', 'Ataque'], ['df', 'Defesa'], ['hp', 'PV'], ['spr', 'Velocidade montado'], ['r', 'Raridade'], ['cr', 'Poder de reprodução']], 'num')}</select></div>
     <output></output></div><ul class="linhas pals"></ul>`);
   const des = () => {
-    const t = conjunto('tenho'); let l = PALS.filter(x => (!f.q || x.b.includes(semAcento(f.q))) && (!f.el || x.el.includes(f.el)) && (!f.w || x.w[f.w]) && (!f.m || x.mt === f.m) && (!f.so || (f.so === 'not' ? x.not : f.so === 'tenho' ? t.has(x.id) : !t.has(x.id))));
+    const t = conjunto('tenho'); let l = PALS.filter(x => (!f.q || x.b.includes(semAcento(f.q))) && (!f.el || x.el.includes(f.el)) && (!f.w || x.w[f.w]) && (!f.m || x.mt === f.m) && (!f.fx || G.faixa[x.id] === f.fx) && (!f.so || (f.so === 'not' ? x.not : f.so === 'tenho' ? t.has(x.id) : !t.has(x.id))));
     if (f.w && f.o === 'num') l.sort((a, b) => b.w[f.w] - a.w[f.w]);
-    else if (f.o === 'n') l.sort((a, b) => a.n.localeCompare(b.n)); else if (f.o === 'cr') l.sort((a, b) => a.cr - b.cr); else if (f.o !== 'num') l.sort((a, b) => b[f.o] - a[f.o]);
+    else if (f.o === 'nota') { const o = new Map(G.ordem.map((x, i) => [x.id, i])); l.sort((a, b) => o.get(a.id) - o.get(b.id)); } else if (f.o === 'n') l.sort((a, b) => a.n.localeCompare(b.n)); else if (f.o === 'cr') l.sort((a, b) => a.cr - b.cr); else if (f.o !== 'num') l.sort((a, b) => b[f.o] - a[f.o]);
     $('output', p).textContent = `${l.length} Pals`;
-    emBlocos($('.linhas', p), l, x => `<li><a href="#/pals/${x.id}">${imgPal(x.id, 64)}<b>${esc(x.n)}</b><i>${numPal(x)}</i></a><span class="els">${x.el.map(elemSo).join('')}</span><span class="trabs">${Object.entries(x.w).map(([k, v]) => trab(k, v, k === f.w)).join('')}</span><span class="nums"><span>PV <b>${x.hp}</b></span><span>Atq <b>${x.atk}</b></span><span>Def <b>${x.df}</b></span></span>${botTenho(x.id, t.has(x.id))}</li>`);
+    emBlocos($('.linhas', p), l, x => `<li><a href="#/pals/${x.id}">${imgPal(x.id, 64)}${letra('geral', x.id)}<b>${esc(x.n)}</b><i>${numPal(x)}</i></a><span class="els">${x.el.map(elemSo).join('')}</span><span class="trabs">${Object.entries(x.w).map(([k, v]) => trab(k, v, k === f.w)).join('')}</span><span class="nums"><span>PV <b>${x.hp}</b></span><span>Atq <b>${x.atk}</b></span><span>Def <b>${x.df}</b></span></span>${botTenho(x.id, t.has(x.id))}</li>`);
   };
   p.addEventListener('input', e => { const k = e.target.dataset.f; if (k) { f[k] = e.target.value; des(); } });
   p.addEventListener('click', e => { const q = e.target.closest('[data-el]'); if (q) { f.el = f.el === q.dataset.el ? '' : q.dataset.el; $$('[data-el]', p).forEach(z => z.setAttribute('aria-pressed', z.dataset.el === f.el)); des(); } const x = e.target.closest('.abre-extra'); if (x) x.setAttribute('aria-expanded', $('.extras', p).classList.toggle('aberto')); const b = e.target.closest('[data-t]'); if (b) { const v = alternar('tenho', b.dataset.t); b.setAttribute('aria-pressed', v); b.textContent = v ? 'Tenho' : 'Não tenho'; } });
@@ -60,6 +62,7 @@ export async function pal(tela, args, id) {
   const faixa = `<header class="faixa" style="${corPal(id)}"><div><p class="num">${x.num ? 'Paldeck ' + numPal(x) : 'Fora do Paldeck'}</p><h1>${esc(x.n)}</h1><p class="els">${x.el.map(e => selo(e)).join('')}</p>${botTenho(id, conjunto('tenho').has(id))}</div><img src="img/pal/t_${id.toLowerCase()}_icon_normal.webp" width="320" height="320" alt=""></header>`;
   const p = cx(tela, `<p class="desc">${esc(x.d)}</p>
     <dl class="fatos"><div><dt>Raridade</dt><dd>${rarPal(x.r)} (${x.r})</dd></div><div><dt>Tamanho</dt><dd>${TAM[x.sz] || x.sz}</dd></div><div><dt>Período</dt><dd>${x.not ? 'Noturno' : 'Diurno'}</dd></div><div><dt>Fome</dt><dd>${x.fome}</dd></div><div><dt>Chance de macho</dt><dd>${x.macho}%</dd></div><div><dt>Montaria</dt><dd>${MONT[x.mt] || 'Não'}</dd></div><div><dt>Valor de venda</dt><dd>${num(x.preco)}</dd></div></dl>
+    <p class="notas">${Object.keys(LISTAS).filter(k => notas()[k].faixa[id]).map(k => `<a href="#/ranking/${k}">${letra(k, id)}${k === 'voo' || k === 'terra' ? 'Montaria' : LISTAS[k].n}</a>`).join('')}</p>
     <div class="colunas"><div>
       <h2>Habilidade de parceiro${x.ps ? ': ' + esc(x.ps) : ''}</h2>${x.pd ? `<p>${esc(x.pd)}</p><p class="ajuda">Faixas como “30 a 50%” vão do nível 1 ao 5.</p>` : '<p>Sem descrição nos dados do jogo.</p>'}
       <p>Para chegar a 4 estrelas são <b>116</b> iguais a ele: 4, 16, 32 e 64 por estrela.</p>
@@ -191,15 +194,25 @@ export async function elementos(tela) {
   await basico(); cx(tela, `<h1>Elementos</h1><p class="ajuda">Leia na linha quem ataca. O dano aumenta contra o elemento em amarelo e diminui onde aparece “Menos” (no celular, o sinal de menos).</p><div class="rola"><table class="matriz"><thead><tr><th>Ataca</th>${ELS.map(e => `<th scope="col">${elemSo(e)}<small>${N.el[e]}</small></th>`).join('')}</tr></thead><tbody>${ELS.map(a => `<tr><th scope="row">${elem(a)}</th>${ELS.map(b => `<td class="${FORTE[a].includes(b) ? 'forte' : FORTE[b].includes(a) ? 'fraco' : ''}">${FORTE[a].includes(b) ? 'Mais' : FORTE[b].includes(a) ? 'Menos' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><h2>Pals por elemento</h2><ul class="tab">${ELS.map(e => `<li>${elem(e)}<a href="#/pals?el=${e}">${PALS.filter(p => p.el.includes(e)).length} Pals</a></li>`).join('')}</ul>`);
 }
 
-export async function ranking(tela, args, modo = 'base') {
-  await basico(); const abas = `<nav class="abas linha">${[['base', 'Trabalho na base'], ['luta', 'Combate e montaria'], ['meu', 'Minha lista']].map(([k, n]) => `<a href="#/ranking/${k}" ${k === modo ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+export async function ranking(tela, args, modo = 'geral') {
+  await basico(); const abas = `<nav class="abas linha">${[...Object.entries(LISTAS).map(([k, v]) => [k, v.n]), ['base', 'Por aptidão'], ['luta', 'Por atributo'], ['meu', 'Minha lista']].map(([k, n]) => `<a href="#/ranking/${k}" ${k === modo ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
   const top = (n, l, v) => `<section><h2>${n}</h2><ol class="podio">${l.slice(0, 10).map(p => `<li>${linkPal(p.id)}<b>${v(p)}</b></li>`).join('')}</ol></section>`, por = k => [...PALS].sort((a, b) => b[k] - a[k]);
+  if (LISTAS[modo]) {
+    const { ordem, faixa } = notas()[modo], t = conjunto('tenho'); let el = '', so = '';
+    const p = cx(tela, `<h1>Classificação</h1>${abas}<p class="ajuda">${LISTAS[modo].t}</p><div class="filtro">${fileira('')}<select aria-label="Situação">${opt([['', 'Todos'], ['tenho', 'Só os que tenho'], ['falta', 'Só os que faltam']], '')}</select><output></output></div><div class="faixas"></div>`);
+    const des = () => { const l = ordem.filter(x => (!el || x.el.includes(el)) && (!so || t.has(x.id) === (so === 'tenho'))); $('output', p).textContent = `${l.length} Pals`;
+      $('.faixas', p).innerHTML = FAIXAS.map(f => [f, l.filter(x => faixa[x.id] === f)]).filter(([, q]) => q.length).map(([f, q]) => `<section class="f${f}" aria-label="Faixa ${f}"><b>${f}</b><ul>${q.map(x => `<li><a href="#/pals/${x.id}" class="${t.has(x.id) ? 'meu' : ''}">${imgPal(x.id, 72)}<span>${esc(x.n)}</span></a></li>`).join('')}</ul></section>`).join('') || `<p>${so === 'tenho' ? 'Nenhum Pal marcado como “Tenho” aqui. Marque os seus na página de Pals.' : 'Nenhum Pal com esses filtros.'}</p>`; };
+    $('select', p).onchange = e => { so = e.target.value; des(); };
+    $('.elementos', p).onclick = e => { const x = e.target.closest('button'); if (!x) return; el = el === x.dataset.el ? '' : x.dataset.el; $$('button', x.parentElement).forEach(q => q.setAttribute('aria-pressed', q.dataset.el === el)); des(); };
+    return des();
+  }
+  if (modo !== 'base' && modo !== 'luta' && modo !== 'meu') return naoAchou(tela, 'Classificação não encontrada', '#/ranking', 'Ver a classificação geral');
   if (modo === 'meu') {
-    const F = ['S', 'A', 'B', 'C', 'D'], T = estado.ler('faixas', {}); const p = cx(tela, `<h1>Ranking</h1>${abas}<p class="ajuda">Monte sua própria classificação: toque em “Adicionar” na faixa e escolha o Pal. Toque no Pal para tirar.</p><div class="faixas"></div>`);
+    const F = ['S', 'A', 'B', 'C', 'D'], T = estado.ler('faixas', {}); const p = cx(tela, `<h1>Classificação</h1>${abas}<p class="ajuda">Monte sua própria classificação: toque em “Adicionar” na faixa e escolha o Pal. Toque no Pal para tirar.</p><div class="faixas"></div>`);
     const des = () => { $('.faixas', p).innerHTML = F.map(f => `<div class="f${f}"><b>${f}</b><div>${(T[f] || []).map(i => `<button type="button" data-x="${i}" data-de="${f}" title="Tirar ${esc(PAL[i].n)}">${imgPal(i, 64)}</button>`).join('')}<button type="button" class="mais" data-f="${f}">Adicionar</button></div></div>`).join(''); };
     p.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) T[b.dataset.de] = T[b.dataset.de].filter(i => i !== b.dataset.x); else if (b.dataset.f) { const i = await escolherPal(`Pal para a faixa ${b.dataset.f}`); if (!i) return; F.forEach(f => T[f] = (T[f] || []).filter(x => x !== i)); T[b.dataset.f].push(i); } estado.gravar('faixas', T); des(); }; return des();
   }
-  cx(tela, `<h1>Ranking</h1>${abas}<p class="ajuda">${modo === 'base' ? 'Os dez de maior nível em cada aptidão. No empate, vem antes quem trabalha à noite e quem come menos.' : 'Direto dos atributos do jogo, sem opinião: valores base, antes de nível, IVs e passivas.'}</p><div class="tops">${modo === 'base' ? TRAB.map(k => top(N.trab[k], PALS.filter(p => p.w[k]).sort((a, b) => b.w[k] - a.w[k] || b.not - a.not || a.fome - b.fome), p => p.w[k])).join('') : [top('Ataque', por('atk'), p => p.atk), top('Defesa', por('df'), p => p.df), top('PV', por('hp'), p => p.hp), ...Object.entries(MONT).map(([k, n]) => top('Montaria ' + n.toLowerCase(), por('spr').filter(p => p.mt === k), p => num(p.spr)))].join('')}</div>`);
+  cx(tela, `<h1>Classificação</h1>${abas}<p class="ajuda">${modo === 'base' ? 'Os dez de maior nível em cada aptidão. No empate, vem antes quem trabalha à noite e quem come menos.' : 'Direto dos atributos do jogo, sem opinião: valores base, antes de nível, IVs e passivas.'}</p><div class="tops">${modo === 'base' ? TRAB.map(k => top(N.trab[k], PALS.filter(p => p.w[k]).sort((a, b) => b.w[k] - a.w[k] || b.not - a.not || a.fome - b.fome), p => p.w[k])).join('') : [top('Ataque', por('atk'), p => p.atk), top('Defesa', por('df'), p => p.df), top('PV', por('hp'), p => p.hp), ...Object.entries(MONT).map(([k, n]) => top('Montaria ' + n.toLowerCase(), por('spr').filter(p => p.mt === k), p => num(p.spr)))].join('')}</div>`);
 }
 
 export async function time(tela) {

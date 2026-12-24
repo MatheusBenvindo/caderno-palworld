@@ -152,3 +152,12 @@ body{padding-bottom:var(--pe)}.abre-menu{display:none}.topo{padding:0 14px}.marc
 .conta-gh ol{list-style:decimal}.conta-gh input{border:0;border-bottom:3px solid var(--tinta);background:#eef3f2;padding:0 14px;font-family:inherit;color:var(--tinta)}
 .faixa:not(.item)>img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%);mask-image:linear-gradient(90deg,transparent,#000 14%)}
 @media(max-width:760px){.linhas.pals>li .trabs{align-self:start;padding-top:44px}}
+
+/* Classificação */
+.titulo{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.titulo h1{margin-right:auto}
+.nota{display:inline-grid;place-items:center;min-width:26px;height:26px;background:var(--f);color:var(--tinta);font:800 20px/1 "Sofia Estreita","Sofia Sans",sans-serif;flex:none}
+.linhas.pals>li>a{position:relative}.linhas.pals>li>a .nota{position:absolute;left:0;top:0}
+.notas{display:flex;flex-wrap:wrap;gap:8px 22px;margin:16px 0 0}.notas a{display:inline-flex;align-items:center;gap:9px;color:inherit;font-weight:600;min-height:36px;text-decoration:none}.notas a:hover{text-decoration:underline}.notas .nota{min-width:34px;height:34px;font-size:26px}
+.faixas>section{display:grid;grid-template-columns:84px minmax(0,1fr);background:var(--placa);margin-bottom:5px}.faixas section>b{align-content:start;padding-top:16px;font-size:64px}.faixas ul{list-style:none;margin:0;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px 6px}.faixas li a{position:relative;display:block;color:inherit;text-decoration:none;font-size:14.5px;line-height:1.15;text-align:center;overflow-wrap:anywhere}.faixas li img{display:block;width:100%;height:auto;aspect-ratio:1;margin-bottom:4px}.faixas li a:hover span{text-decoration:underline}.faixas li a:hover img{outline:3px solid var(--tinta)}.faixas .meu:after{content:"✓";position:absolute;right:0;top:0;width:22px;height:22px;background:#fff;color:var(--ok);font:800 16px/22px "Sofia Sans"}
+@media(max-width:760px){.faixas:has(section){margin-inline:-14px}.faixas>section{grid-template-columns:44px minmax(0,1fr)}.faixas section>b{font-size:40px;padding-top:12px}.faixas section>b{position:relative}.faixas ul{grid-template-columns:repeat(auto-fill,minmax(66px,1fr));padding:6px}.faixas li a{font-size:13.5px}}
+.titulo{margin-bottom:14px}.titulo h1{margin-bottom:0}
