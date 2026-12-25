@@ -2,7 +2,7 @@
 import { basico, estado, conjunto, esc, num, N, $, PAL, PALS, imgPal, escolherPal } from './base.js';
 const T = ['EmitFlame', 'Watering', 'Seeding', 'GenerateElectricity', 'Handcraft', 'Collection', 'Deforest', 'Mining', 'ProductMedicine', 'Cool', 'Transport', 'MonsterFarm'];
 // Combos: cada letra é uma vaga, na ordem de importância. A maiúscula da função principal vem mais vezes.
-const L = { G: 'Mining', F: 'EmitFlame', E: 'GenerateElectricity', M: 'Handcraft', R: 'Watering', P: 'Seeding', C: 'Collection', D: 'Deforest', X: 'ProductMedicine', I: 'Cool', T: 'Transport', Z: 'MonsterFarm' };
+export const L = { G: 'Mining', F: 'EmitFlame', E: 'GenerateElectricity', M: 'Handcraft', R: 'Watering', P: 'Seeding', C: 'Collection', D: 'Deforest', X: 'ProductMedicine', I: 'Cool', T: 'Transport', Z: 'MonsterFarm' };
 const COMBOS = {
   metais: ['Metais', 'GFTGEGRFPGCTFGG', 'Garimpos de Metais, Carvão e Quartzo com o Forno Elétrico.'],
   exolita: ['Exolita e marganês', 'GFTGEFGRPGCFTGG', 'Garimpos de Exoquartzo e Marganês com o Forno Gigantesco. A Cromita vem de expedição.'],
@@ -13,7 +13,7 @@ const COMBOS = {
   rancho: ['Rancho', 'ZZZZTZZTZRPCZTZ', 'Veja em Guias o que cada Pal produz antes de escolher.'],
 };
 const AJUDA = { Coleta: 'C', 'Trabalho manual': 'M', Rega: 'R', Fazenda: 'Z', 'Gerar energia': 'E', 'Geração de energia': 'E', Plantio: 'P', Transporte: 'T', Garimpo: 'G', 'Acender fogo': 'F', 'Refrigeração': 'I', 'Cortar árvores': 'D', 'Manipulação': 'X' };
-const ajudaEm = p => { const m = /Na base, aumenta em 1 o nível de ([^.]+?) de todos/.exec(p.pd); return m && AJUDA[m[1]]; };
+export const ajudaEm = p => { const m = /Na base, aumenta em 1 o nível de ([^.]+?) de todos/.exec(p.pd); return m && AJUDA[m[1]]; };
 // Preenche várias bases ao mesmo tempo, uma vaga por vez, sem repetir Pal.
 function montar(pedidos, pode, usados = new Set()) {
   const r = pedidos.map(() => []), fim = Math.max(...pedidos.map(p => p.max));
@@ -29,9 +29,9 @@ function montar(pedidos, pode, usados = new Set()) {
 }
 const papeis = l => { const g = new Map(); l.forEach(x => { const f = x.f.at(-1); g.set(f, [...(g.get(f) || []), x]); }); return `<dl class="papeis">${[...g].map(([f, q]) => `<div><dt>${N.trab[L[f]]}</dt><dd>${q.map(x => `${esc(PAL[x.id].n)} <b>${x.f[0] === '+' ? '+1 para todos' : PAL[x.id].w[L[f]]}</b>`).join(', ')}</dd></div>`).join('')}</dl>`; };
 
-export async function base(tela) {
-  await basico(); const B = estado.ler('bases', [{ n: 'Base 1', max: 15, t: [] }]); let k = 0, dica = new Map(), soMeus = conjunto('tenho').size > 0, unico = true, aviso = '';
-  tela.innerHTML = '<div class="pag"><h1>Montar base</h1><p class="ajuda">Junte os Pals que vão trabalhar e veja o que está coberto. O mesmo Pal pode entrar mais de uma vez. No mundo normal cabem até 15 por base. A segunda base abre no nível 8 da caixa de Pals, a terceira no 15 e a quarta no 25.</p><div id="b"></div></div>';
+export async function base(tela, args) {
+  await basico(); const B = estado.ler('bases', [{ n: 'Base 1', max: 15, t: [] }]); let k = Math.min(B.length - 1, Math.max(0, +args?.get('i') || 0)), dica = new Map(), soMeus = conjunto('tenho').size > 0, unico = true, aviso = '';
+  tela.innerHTML = '<div class="pag"><h1>Montar base</h1><p class="ajuda">Junte os Pals que vão trabalhar e veja o que está coberto. O mesmo Pal pode entrar mais de uma vez. No mundo normal cabem até 15 por base. A segunda base abre no nível 8 da caixa de Pals, a terceira no 15 e a quarta no 25.</p><p class="lin"><a class="botao claro" href="#/farm">Plano de farm com 4 bases</a><a class="botao claro" href="#/atividades">Pals por atividade</a></p><div id="b"></div></div>';
   const p = $('#b', tela), des = () => {
     const b = B[k], l = b.t.map(i => PAL[i]), falta = T.filter(w => !l.some(x => x.w[w])), noite = l.filter(x => x.not).length, apoio = l.filter(x => /Na base/.test(x.pd));
     p.innerHTML = `<nav class="abas linha" aria-label="Bases">${B.map((x, i) => `<button type="button" data-b="${i}" aria-pressed="${i === k}">${esc(x.n)}</button>`).join('')}<button type="button" data-nova>Nova base</button></nav>

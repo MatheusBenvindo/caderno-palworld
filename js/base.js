@@ -12,7 +12,7 @@ export const $ = (s, e = document) => e.querySelector(s);
 export const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 
 const CHAVE = 'caderno-palworld', CARIMBOS = 'caderno-palworld-horas';
-const LISTAS = ['tenho', 'achados', 'pesquisa', 'missoes'], SO_AQUI = ['mapaArea', 'mapaFiltros', 'mapaFechados', 'mapaEsconder'], SOMA = ['bases', 'times'];
+const LISTAS = ['tenho', 'achados', 'pesquisa', 'missoes', 'farm'], SO_AQUI = ['mapaArea', 'mapaFiltros', 'mapaFechados', 'mapaEsconder'], SOMA = ['bases', 'times'];
 const abrirChave = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 let guardado = abrirChave(CHAVE), horas = abrirChave(CARIMBOS);
 const vivos = {};

@@ -1,4 +1,6 @@
 import { iniciar, situacao } from './sinc.js';
+import { farm, sairDoFarm } from './farm.js';
+import { atividades } from './atividades.js';
 import { basico, carregar, esc, semAcento, $, PALS, ITENS, HAB, imgPal, imgItem } from './base.js';
 import * as P from './paginas.js';
 import { paginaMapa, sairDoMapa } from './mapa.js';
@@ -8,9 +10,9 @@ import { guias } from './guias.js';
 import { paginaReproducao } from './reproducao.js';
 
 const MENU = [['mapa', 'Mapa'], ['pals', 'Pals'], ['itens', 'Itens'], ['comerciantes', 'Comerciantes'], ['reproducao', 'Reprodução'], ['time', 'Time'], ['base', 'Base']];
-const GRUPOS = [['Planejar', [['time', 'Time', 'item/t_itemicon_palsphere'], ['base', 'Base', 'obra/t_icon_buildobject_palboxv2'], ['captura', 'Captura', 'item/t_itemicon_palsphere_mega'], ['guias', 'Guias', 'item/t_itemicon_consume_technologybook_g1'], ['ranking', 'Classificação', 'item/t_itemicon_jewelry_battleticket']]], ['Consultar', [['comerciantes', 'Comerciantes', 'item/t_itemicon_material_money'], ['habilidades', 'Habilidades', 'item/t_itemicon_consume_skillcard_flame'], ['elementos', 'Elementos', 'ui/el_fire'], ['tecnologias', 'Tecnologias', 'item/t_itemicon_consume_technologybook_g3'], ['construcoes', 'Construções', 'obra/t_icon_buildobject_workbench']]], ['Meu jogo', [['missoes', 'Missões', 'mapa/nota'], ['pesquisa', 'Pesquisa', 'obra/t_icon_buildobject_lab'], ['expedicoes', 'Expedições', 'mapa/tesouro'], ['progresso', 'Progresso', 'mapa/torre'], ['fontes', 'Sobre e fontes', 'mapa/npc']]]];
-const MAIS = [['guias', 'Guias'], ['captura', 'Captura'], ['habilidades', 'Habilidades'], ['ranking', 'Classificação'], ['elementos', 'Elementos'], ['tecnologias', 'Tecnologias'], ['construcoes', 'Construções'], ['pesquisa', 'Pesquisa'], ['missoes', 'Missões'], ['expedicoes', 'Expedições'], ['progresso', 'Meu progresso'], ['fontes', 'Sobre e fontes']];
-const ROTAS = { '': P.inicio, conectar: P.conectarPagina, mapa: paginaMapa, pals: (t, a, id) => id ? P.pal(t, a, id) : P.pals(t, a), itens: (t, a, id) => id ? P.item(t, a, id) : P.itens(t, a), comerciantes: P.comerciantes, reproducao: paginaReproducao, time: P.time, habilidades: P.habilidades, ranking: P.ranking, elementos: P.elementos, tecnologias: P.tecnologias, construcoes: P.construcoes, pesquisa: P.pesquisa, missoes: P.missoes, expedicoes: P.expedicoes, captura, guias, base, progresso: P.progresso, fontes: P.fontes };
+const GRUPOS = [['Planejar', [['time', 'Time', 'item/t_itemicon_palsphere'], ['base', 'Base', 'obra/t_icon_buildobject_palboxv2'], ['farm', 'Plano de farm', 'obra/t_icon_buildobject_monsterfarm'], ['atividades', 'Atividades', 'ui/tr_Mining'], ['captura', 'Captura', 'item/t_itemicon_palsphere_mega'], ['guias', 'Guias', 'item/t_itemicon_consume_technologybook_g1'], ['ranking', 'Classificação', 'item/t_itemicon_jewelry_battleticket']]], ['Consultar', [['comerciantes', 'Comerciantes', 'item/t_itemicon_material_money'], ['habilidades', 'Habilidades', 'item/t_itemicon_consume_skillcard_flame'], ['elementos', 'Elementos', 'ui/el_fire'], ['tecnologias', 'Tecnologias', 'item/t_itemicon_consume_technologybook_g3'], ['construcoes', 'Construções', 'obra/t_icon_buildobject_workbench']]], ['Meu jogo', [['missoes', 'Missões', 'mapa/nota'], ['pesquisa', 'Pesquisa', 'obra/t_icon_buildobject_lab'], ['expedicoes', 'Expedições', 'mapa/tesouro'], ['progresso', 'Progresso', 'mapa/torre'], ['fontes', 'Sobre e fontes', 'mapa/npc']]]];
+const MAIS = [['farm', 'Plano de farm'], ['atividades', 'Pals por atividade'], ['guias', 'Guias'], ['captura', 'Captura'], ['habilidades', 'Habilidades'], ['ranking', 'Classificação'], ['elementos', 'Elementos'], ['tecnologias', 'Tecnologias'], ['construcoes', 'Construções'], ['pesquisa', 'Pesquisa'], ['missoes', 'Missões'], ['expedicoes', 'Expedições'], ['progresso', 'Meu progresso'], ['fontes', 'Sobre e fontes']];
+const ROTAS = { '': P.inicio, conectar: P.conectarPagina, mapa: paginaMapa, pals: (t, a, id) => id ? P.pal(t, a, id) : P.pals(t, a), itens: (t, a, id) => id ? P.item(t, a, id) : P.itens(t, a), comerciantes: P.comerciantes, reproducao: paginaReproducao, time: P.time, habilidades: P.habilidades, ranking: P.ranking, elementos: P.elementos, tecnologias: P.tecnologias, construcoes: P.construcoes, pesquisa: P.pesquisa, missoes: P.missoes, expedicoes: P.expedicoes, captura, guias, base, farm: (t, a, q) => farm(t, a, q), atividades, progresso: P.progresso, fontes: P.fontes };
 
 const menu = $('#menu'), bt = $('.abre-menu'), tela = $('#conteudo');
 const lk = ([k, n]) => `<a href="#/${k}" data-k="${k}">${n}</a>`;
@@ -32,7 +34,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !veu.hidden) { folh
 let vez = 0;
 async function abrir() {
   const [cam, q] = location.hash.replace(/^#\/?/, '').split('?'), [r, ...id] = cam.split('/'), n = ++vez;
-  sairDoMapa(); menu.classList.remove('aberto'); bt.setAttribute('aria-expanded', false); $('details', menu).open = false; folha(false);
+  sairDoMapa(); sairDoFarm(); menu.classList.remove('aberto'); bt.setAttribute('aria-expanded', false); $('details', menu).open = false; folha(false);
   document.querySelectorAll('#menu a, .rodape a, .folha a').forEach(a => a.dataset.k === r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('summary', menu).classList.toggle('aqui', MAIS.some(m => m[0] === r)); btR.classList.toggle('aqui', !!r && !['mapa', 'pals', 'itens', 'reproducao'].includes(r) && r in ROTAS);
   document.body.classList.toggle('no-mapa', r === 'mapa');
