@@ -167,13 +167,6 @@ export async function tecnologias(tela) {
   $('input[type=search]', p).oninput = e => { q = e.target.value; des(); }; $('#nv', p).oninput = e => { meu = +e.target.value || ''; estado.gravar('nivel', meu); des(); }; des();
 }
 
-export async function pesquisa(tela) {
-  await basico(); const P = await carregar('pesquisa'), feito = conjunto('pesquisa'), cs = [...new Set(P.map(x => x.c))];
-  const p = cx(tela, `<h1>Laboratório de pesquisa</h1><p class="ajuda">Marque o que já pesquisou. O total abaixo soma os materiais do que falta.</p>${cs.map(c => `<section class="lab"><h2>${N.trab[c] || c}</h2><p class="falta" data-c="${c}"></p><ul class="linhas lab">${P.filter(x => x.c === c).map(x => `<li><label><input type="checkbox" data-id="${x.id}" ${feito.has(x.id) ? 'checked' : ''}><b>${esc(x.n)}</b></label><span>${x.e}${x.v && !/^Libera/.test(x.e) ? ` ${x.v > 0 ? '+' : ''}${num(x.v)}%` : ''}</span><span class="fluxo">${x.m.map(([i, q]) => linkItem(i, `<b>${num(q)}</b>`)).join('')}</span></li>`).join('')}</ul></section>`).join('')}`);
-  const soma = () => cs.forEach(c => { const o = {}; P.filter(x => x.c === c && !feito.has(x.id)).forEach(x => x.m.forEach(([i, q]) => o[i] = (o[i] || 0) + q)); const l = Object.entries(o); $(`.falta[data-c="${c}"]`, p).innerHTML = l.length ? `<span>Falta juntar</span>${l.map(([i, q]) => linkItem(i, `<b>${num(q)}</b>`)).join('')}` : 'Tudo pesquisado.'; });
-  p.addEventListener('change', e => { const i = e.target.dataset.id; if (i) { feito.has(i) ? feito.delete(i) : feito.add(i); estado.gravar('pesquisa', [...feito]); soma(); } }); soma();
-}
-
 export async function missoes(tela) {
   await basico(); const M = await carregar('missoes'), feito = conjunto('missoes'); let q = '';
   const p = cx(tela, `<h1>Missões</h1><div class="filtro"><input type="search" placeholder="Nome ou texto" aria-label="Buscar missão"><output></output></div><div id="ms"></div>`);
