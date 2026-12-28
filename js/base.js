@@ -12,7 +12,7 @@ export const $ = (s, e = document) => e.querySelector(s);
 export const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 
 const CHAVE = 'caderno-palworld', CARIMBOS = 'caderno-palworld-horas';
-const LISTAS = ['tenho', 'achados', 'pesquisa', 'missoes', 'farm'], SO_AQUI = ['mapaArea', 'mapaFiltros', 'mapaFechados', 'mapaEsconder'], SOMA = ['bases', 'times'];
+const LISTAS = ['tenho', 'achados', 'pesquisa', 'missoes', 'farm', 'conquistas'], SO_AQUI = ['mapaArea', 'mapaFiltros', 'mapaFechados', 'mapaEsconder', 'conqVer', 'conqOrdem'], SOMA = ['bases', 'times'];
 const abrirChave = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 let guardado = abrirChave(CHAVE), horas = abrirChave(CARIMBOS);
 const vivos = {};
@@ -64,6 +64,8 @@ export const sinc = {
 };
 
 export let N = {}, PALS = [], PAL = {}, ITENS = [], ITEM = {}, HAB = {};
+// Valor de cada faixa “40 a 80%” em 0, 1, 2, 3 e 4 estrelas.
+export const estrelas = (E, id, texto) => (E[id] || []).filter(v => new RegExp(`(^|[^\\d,])${String(v[0]).replace('.', ',')} a ${String(v[4]).replace('.', ',')}(?![\\d,])`).test(texto)).map(v => { const u = texto.includes(`a ${String(v[4]).replace('.', ',')}%`) ? '%' : ''; return `<ol class="est" aria-label="Valor por estrelas">${v.map((x, i) => `<li><span>${i} ★</span><b>${num(x)}${u}</b></li>`).join('')}</ol>`; }).join('');
 export async function basico() {
   if (PALS.length) return;
   const [n, p, i, h] = await Promise.all(['nomes', 'pals', 'itens', 'habilidades'].map(carregar));
