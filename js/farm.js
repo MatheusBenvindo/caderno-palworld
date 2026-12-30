@@ -69,24 +69,25 @@ const ORDEM = [
   [56, 80, 'Marganês', 'Capture o casal de Whalaska, ligue o talho no Rancho e junte 100 minérios para o garimpo.'],
   [50, 80, 'Principal', 'Por último. Com as três abastecendo, monte as linhas e deixe as filas longas.'],
   [66, 80, 'Civilização Antiga', 'Primeiro o Forno, nível 66. Ele faz os lingotes da Bancada, nível 67, que substitui as linhas da Principal. Depois a Cozinha, nível 70.'],
-  [75, 80, 'Os últimos', 'Gerador no 75, Reprodutor no 76 e Dispositivo de Plantio no 78. Desmonte o que cada um substitui.'],
+  [75, 80, 'Os últimos', 'Gerador no 75, Reprodutor no 76, Dispositivo de Plantio e Gerador de Materiais no 78. Desmonte o que cada um substitui.'],
 ];
 // Com o Gerador de Materiais, Metal e Minas são a mesma base.
 const ORDEM_FIM = [
-  ['Gerador elétrico primeiro', 'A base Materiais pede uns 9.000 de energia. Um gerador elétrico da Civilização Antiga com dois Orserk fixos deve dar conta. Se a energia cair, faça o segundo e ponha mais dois.'],
+  ['Gerador elétrico primeiro', 'A base Materiais pede uns 11.000 de energia. Comece com um gerador elétrico da Civilização Antiga e dois Orserk fixos. Se a energia cair, faça o segundo e ponha mais um Orserk no lugar do Pal do Garimpo de Metais.'],
   ['O primeiro Gerador de Materiais', 'Ponha na base das Minas, em marganês. O garimpo dele só aceita um Pal, então é onde você mais ganha.'],
-  ['Mais quatro, um por vez', 'Exoquartzo, carvão e quartzo, e um que reveza. São 50 Lingotes de Paloxita e 10 Núcleos da Civilização Antiga em cada um.'],
+  ['Mais três, um por vez', 'Exoquartzo, carvão e um que reveza. São 50 Lingotes de Paloxita e 10 Núcleos da Civilização Antiga em cada um.'],
+  ['Segundo forno', 'Fundir um Lingote de Marganês leva mais de três vezes o tempo de minerar o que ele gasta. Sem o segundo forno, a base única rende menos que as duas.'],
   ['Desmonte os garimpos', 'Conforme cada gerador entra, tire o garimpo do mesmo minério. Só o Garimpo de Metais fica.'],
-  ['Feche a Metal', 'Com os lingotes saindo da base Materiais, leve os Pals para lá e libere a vaga.'],
+  ['Feche a Metal', 'Só depois que os lingotes estiverem saindo da Materiais. Aí a vaga fica livre.'],
   ['Rancho', 'Comida, bolo e Palúdio sem fila.'],
   ['Principal', 'Por último. Ela só recebe e fabrica.'],
 ];
 const FARMS_FIM = {
   IronIngot: ['O minério sai do Garimpo de Metais e o carvão, de um Gerador de Materiais.', 'Ponha uma fila longa no Forno da Civilização Antiga.'],
-  StealIngot: ['O quartzo sai de um Gerador de Materiais. O Palúdio chega do Rancho pelo Baú de Guilda.', 'Use o mesmo forno, em outra fila.'],
+  StealIngot: ['O quartzo sai do Gerador de Materiais que reveza. O Palúdio chega do Rancho pelo Baú de Guilda.', 'Use o forno que não está em marganês nem Exolita.'],
   StainlessSteel: ['Deixe um Gerador de Materiais só em Exoquartzo.', 'Ponha em cromita o gerador que reveza. Não precisa mais buscar em caverna.', 'Funda ali mesmo.'],
   ManganeseIngot: ['Deixe um Gerador de Materiais só em marganês e outro em carvão.', 'O talho de Whalaska deixa de ser necessário para isso.'],
-  Quartz: ['Deixe um Gerador de Materiais só em quartzo. Não precisa levar os 100 do garimpo.'],
+  Quartz: ['Ponha em quartzo o Gerador de Materiais que reveza. Não precisa levar os 100 do garimpo.'],
 };
 let mini; export const sairDoFarm = () => { mini?.remove(); mini = null; };
 
