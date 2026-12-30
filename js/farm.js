@@ -74,7 +74,7 @@ const ORDEM = [
 let mini; export const sairDoFarm = () => { mini?.remove(); mini = null; };
 
 const LIB = new Map(Object.entries(LIBERA).map(([k, v]) => [v, k]));
-const ABAS = [['', 'As bases'], ['baus', 'Baús'], ['postos', 'Pals e postos'], ['sanidade', 'Sanidade'], ['raides', 'Invocações e coliseu']];
+const ABAS = [['', 'As bases'], ['baus', 'Baús'], ['postos', 'Pals e postos'], ['sanidade', 'Sanidade'], ['raides', 'Invocações']];
 export async function farm(tela, args, qual) {
   const nav = `<nav class="abas linha" aria-label="Plano de farm">${ABAS.map(([k, n]) => `<a href="#/farm${k ? '/' + k : ''}" ${(ABAS.some(a => a[0] === qual) ? qual : '') === k ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
   if (qual && ABAS.some(a => a[0] === qual)) { await basico(); await carregarAcesso(); const B = basesAgora(new Map((await carregar('construcoes')).map(o => [o.id, o]))), h = qual === 'baus' ? baus(B) : qual === 'postos' ? postos(B) : qual === 'sanidade' ? sanidade(B) : await raides(); tela.innerHTML = `<div class="pag"><h1>Plano de farm</h1>${nav}${qual === 'raides' ? '' : `<p class="ajuda">Para o nível ${nivelAtual()}: ${fase().t.toLowerCase()}. <a href="#/farm">Mudar o nível</a></p>`}${h}</div>`; return; }
