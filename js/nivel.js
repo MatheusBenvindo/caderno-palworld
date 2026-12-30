@@ -15,7 +15,7 @@ const sem = () => new Set(estado.ler('semTec', []));
 const escada = k => ESCADA[k] || [k], nv = o => o.l || 1;
 // Resolve a lista da base: o melhor de cada função que a pessoa já liberou.
 export const resolver = (cs, ob) => { const n = nivelAtual(), s = sem(), ok = id => nv(ob.get(id)) <= n && !s.has(id), pronto = [], depois = [];
-  cs.forEach(([k, q, nota, op, g]) => { const e = escada(k), tem = e.filter(ok), at = tem.at(-1); if (at) pronto.push({ id: at, q: QTD[at] || q, nota: NOTA[at] || nota, op, g, k, antes: e.slice(0, e.indexOf(at)) });
+  cs.forEach(([k, q, nota, op, g]) => { const e = escada(k), tem = e.filter(ok), at = tem.at(-1); if (at) pronto.push({ id: at, q: (at !== k && QTD[at]) || q, nota: (at === k && nota) || NOTA[at] || nota, op, g, k, antes: e.slice(0, e.indexOf(at)) });
     const px = e.slice(at ? e.indexOf(at) + 1 : 0).find(id => !ok(id)); if (px) depois.push({ id: px, k, op, troca: at, nota, falta: nv(ob.get(px)) <= n }); });
   const fora = pronto.map(x => DISPENSA[x.id]).filter(Boolean), some = k => fora.some(f => f.test(k)); pronto.splice(0, pronto.length, ...pronto.filter(x => !some(x.k))); depois.splice(0, depois.length, ...depois.filter(x => !some(x.k)));
   const gasto = pronto.reduce((a, x) => a + (x.op ? 0 : (ob.get(x.id).e || 0) * x.q), 0), g = pronto.find(x => x.k === '@luz');
