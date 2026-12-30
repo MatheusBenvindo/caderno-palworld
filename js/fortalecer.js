@@ -4,7 +4,7 @@ import { nivelAtual, campoNivel, ligarNivel, carregarAcesso, alcanca, comoTer } 
 import { basesAgora } from './planos.js';
 import { carregarEstrelas, menuEstrelas, ligarEstrelas } from './evoluir.js';
 import { L } from './baseplan.js';
-import { carregarPassivas, menuPassivas, ligarPassivas, nomes } from './passivas.js';
+import { carregarPassivas, menuPassivas, ligarPassivas, barras } from './passivas.js';
 const forca = p => p.atk * Math.sqrt(p.hp * p.df);
 // Melhorias, na ordem em que valem a pena: [nível, nome, o que dá, como fazer, ligações, para quem]
 const PASSOS = [
@@ -29,7 +29,7 @@ export async function fortalecer(tela, args) {
     <section class="texto"><h2>Antes de sacrificar repetidos</h2><ul><li>As passivas e o potencial dos sacrificados somem. Só conta o que está no Pal que fica.</li><li>Se achar um melhor da mesma espécie, dá para passar as estrelas do antigo para ele. Almas e confiança não passam.</li><li>Pals Alfa aparecem primeiro na lista do Casulo. Confira antes de confirmar.</li></ul></section></div>`;
   const p = tela.firstElementChild;
   const evo = () => { $('#tp', p).innerHTML = `${imgPal(id, 72)}<span><b>${esc(PAL[id].n)}</b>Trocar de Pal</span>`; $('#ev', p).innerHTML = menuEstrelas(id) + (PAL[id].num ? `<h2>Melhores passivas para ${esc(PAL[id].n)}</h2>${menuPassivas(id)}` : ''); };
-  const card = (x, por, f) => `<li><a href="#/pals/${x.id}">${imgPal(x.id, 72)}</a><div><a href="#/pals/${x.id}"><b>${esc(x.n)}</b></a><p>${por}</p><p class="pns"><b>Passivas:</b> ${nomes(x, f).join(', ')}.</p>${tenho.has(x.id) ? '' : `<p class="ajuda">${comoTer(x.id)}.</p>`}<button type="button" class="tag botaozinho" data-ver="${x.id}">Ver estrelas e passivas</button></div></li>`;
+  const card = (x, por, f) => `<li><a href="#/pals/${x.id}">${imgPal(x.id, 72)}</a><div><a href="#/pals/${x.id}"><b>${esc(x.n)}</b></a><p>${por}</p>${barras(x, f)}${tenho.has(x.id) ? '' : `<p class="ajuda">${comoTer(x.id)}.</p>`}<button type="button" class="tag botaozinho" data-ver="${x.id}">Ver estrelas e passivas</button></div></li>`;
   const des = () => {
     const n = nivelAtual(), cont = new Map(); basesAgora(ob).forEach(b => b.p.forEach(([q, nome, , on]) => { if ('Z-'.includes(on)) return; const c = cont.get(nome) || { q: 0, f: on[0] }; c.q += q; cont.set(nome, c); }));
     const base = [...cont].sort((a, b) => b[1].q - a[1].q).slice(0, 4).map(([nome, c]) => { const x = por(nome), w = x.w[L[c.f]] || 0; return card(x, `Ocupa ${c.q} ${c.q > 1 ? 'vagas' : 'vaga'} no plano deste nível. Na quarta estrela vai de ${w} para ${Math.min(10, w + 1)} na função principal.`, 'base'); });

@@ -1,7 +1,7 @@
 // Plano de farm: onde pôr cada base, o que construir em cada nível, quem trabalha e como o material anda.
 import { LIBERA } from './pesquisa.js';
 import { nivelAtual, resolver, painel, mudarNivel, mudarTec, carregarAcesso, comoTer, acesso } from './nivel.js';
-import { carregarPassivas, nomes, doPosto, FUNCAO } from './passivas.js';
+import { carregarPassivas, nomes, barras, doPosto, FUNCAO } from './passivas.js';
 import { FASES, ETAPAS, fase, nomeBase, listaDe, manda, basesAgora, proximas } from './planos.js';
 import { ligado, baus, postos, sanidade, raides } from './farmabas.js';
 import { carregar, basico, estado, conjunto, alternar, esc, num, $, PALS, ITEM, imgPal, linkPal, linkItem } from './base.js';
@@ -11,7 +11,7 @@ const VG = 'Vários guias', UG = 'Um guia', MP = 'Mapa da wiki';
 const PONTOS = [
   ['base', -77, -310, 'Principal', 'Faixa plana e larga ao sul da Floresta das Borboletas Coloridas. Andando até -75, -318, o círculo pega 10 minérios.', VG],
   ['base', 191, -40, 'Metal', 'Pico com minério e carvão lado a lado. É inclinado: leve pedra para fundações.', VG],
-  ['base', -646, 270, 'Minas', 'Dois campos de petróleo num platô com partes desniveladas. Inimigos perto do nível 50.', VG],
+  ['base', -646, 270, 'Minas', 'Sakurajima, a ilha das cerejeiras. Dois campos de petróleo num platô com partes desniveladas. Inimigos perto do nível 50.', VG],
   ['base', 224, -486, 'Rancho', 'Área inicial, calma, com cinco veios de Palúdio no círculo. O rio passa ao lado.', VG],
   ['op', -249, -459, 'Metal', 'O ponto mais completo: minério, carvão, enxofre e quartzo no mesmo círculo. Veja o relevo antes.', MP],
   ['op', 266, -221, 'Metal', 'Minério e carvão empatados, a 60 metros da viagem rápida Costa Oculta do Panda da Grama.', MP],
@@ -74,12 +74,11 @@ const ORDEM = [
 ];
 // Com o Gerador de Materiais, Metal e Minas são a mesma base.
 const ORDEM_FIM = [
-  ['Energia em dobro', 'A Materiais pede uns 12.000. Faça dois geradores elétricos da Civilização Antiga na base Metal e fixe três Orserk neles.'],
+  ['Energia em dobro', 'A Materiais pede uns 11.000. Faça dois geradores elétricos da Civilização Antiga na base das Minas, em Sakurajima, e fixe três Orserk neles.'],
   ['Marganês e cromita', 'Os dois primeiros Geradores de Materiais. O garimpo de marganês só aceita um Pal, e cromita nem garimpo tem.'],
   ['Exoquartzo e carvão', 'Mais dois. Conforme cada um entra, desmonte o garimpo do mesmo material.'],
   ['Segundo forno', 'Fundir um Lingote de Marganês leva mais de três vezes o tempo de minerar o que ele gasta. Sem o segundo forno, uma base não rende o que duas rendiam.'],
-  ['Extrator de Alta Pressão', 'Ele funciona fora do campo de petróleo. É o que permite largar o lugar das Minas.'],
-  ['Feche as Minas', 'Só depois que lingotes e petróleo estiverem saindo da Materiais. Aí a quarta base fica livre.'],
+  ['Feche a Metal', 'Só depois que todos os lingotes estiverem saindo da Materiais. Aí a quarta base fica livre.'],
   ['Principal', 'Cinco geradores fixos: madeira, pedra, enxofre, quartzo e Soralite. Quartzo e Soralite vão para o forno pelo Baú de Guilda.'],
   ['Rancho', 'Continua igual: comida, bolo e Palúdio sem fila.'],
 ];
@@ -88,7 +87,6 @@ const FARMS_FIM = {
   StealIngot: ['O quartzo chega da Principal e o Palúdio, do Rancho, os dois pelo Baú de Guilda.', 'Use o forno que não está em marganês nem Exolita.'],
   StainlessSteel: ['Exoquartzo e cromita têm um gerador cada. Não precisa mais buscar em caverna.', 'Funda ali mesmo.'],
   ManganeseIngot: ['Marganês e carvão têm um gerador cada.', 'O talho de Whalaska deixa de ser necessário para isso.'],
-  CrudeOil: ['Use o Extrator de Alta Pressão, em chão livre, e reserve 3.000 de energia.', 'Ele extrai na mesma velocidade do comum. A vantagem é não precisar de campo.'],
   Quartz: ['Tem um gerador só para ele, na Principal. Não precisa levar os 100 do garimpo.'],
 };
 let mini; export const sairDoFarm = () => { mini?.remove(); mini = null; };
@@ -96,7 +94,7 @@ let mini; export const sairDoFarm = () => { mini?.remove(); mini = null; };
 const LIB = new Map(Object.entries(LIBERA).map(([k, v]) => [v, k]));
 const ABAS = [['', 'As bases'], ['baus', 'Baús'], ['postos', 'Pals e postos'], ['sanidade', 'Sanidade'], ['raides', 'Invocações']];
 // Os Pals da base juntos por conjunto de passivas, para não repetir a mesma lista em cada linha.
-const passivasBase = (ps, por) => { const g = new Map(); ps.forEach(([, nome, , on]) => { const p = por.get(nome), f = doPosto(on), k = nomes(p, f).join(', '); if (!g.has(k)) g.set(k, { f, l: new Set() }); g.get(k).l.add(nome); }); return `<h3>Passivas para esta equipe</h3><ul class="pas-base">${[...g].map(([k, { f, l }]) => `<li><b>${[...l].join(', ')}</b><p>${k}</p><small>${FUNCAO[f][0]}</small></li>`).join('')}</ul>`; };
+const passivasBase = (ps, por) => { const g = new Map(); ps.forEach(([, nome, , on]) => { const p = por.get(nome), f = doPosto(on), k = nomes(p, f).join(', '); if (!g.has(k)) g.set(k, { f, p, l: new Set() }); g.get(k).l.add(nome); }); return `<h3>Passivas para esta equipe</h3><ul class="pas-base">${[...g].map(([, { f, p, l }]) => `<li><b>${[...l].join(', ')}</b> <small>${FUNCAO[f][0].toLowerCase()}</small>${barras(p, f)}</li>`).join('')}</ul>`; };
 export async function farm(tela, args, qual) {
   const nav = `<nav class="abas linha" aria-label="Plano de farm">${ABAS.map(([k, n]) => `<a href="#/farm${k ? '/' + k : ''}" ${(ABAS.some(a => a[0] === qual) ? qual : '') === k ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
   if (qual && ABAS.some(a => a[0] === qual)) { await basico(); await carregarAcesso(); const B = basesAgora(new Map((await carregar('construcoes')).map(o => [o.id, o]))), h = qual === 'baus' ? baus(B) : qual === 'postos' ? postos(B) : qual === 'sanidade' ? sanidade(B) : await raides(); tela.innerHTML = `<div class="pag"><h1>Plano de farm</h1>${nav}${qual === 'raides' ? '' : `<p class="ajuda">Para o nível ${nivelAtual()}: ${fase().t.toLowerCase()}. <a href="#/farm">Mudar o nível</a></p>`}${h}</div>`; return; }
@@ -132,7 +130,7 @@ export async function farm(tela, args, qual) {
       <section><h3>Os ${gente} Pals</h3><p class="ajuda">Os melhores ao seu alcance no nível ${nivelAtual()}. Os que você marcou como “Tenho” contam em qualquer nível.</p><div class="rola"><table class="empilha equipe"><thead><tr><th>Pal</th><th>Trabalho</th><th>Deixe ligado</th><th>Fixar</th></tr></thead><tbody>${x.p.map(([n, nome, t, l, f, ref]) => { const id = por.get(nome).id, r = por.get(ref).id, a = acesso(r).n; return `<tr><th><a class="ref" href="#/pals/${id}">${imgPal(id, 44)}<b>${n > 1 ? n + ' ' : ''}${nome}</b></a>${tenho.has(id) ? '' : `<a class="nao" href="#/${acesso(id).como === 'captura' ? 'mapa' : 'reproducao/rota'}?pal=${id}">${comoTer(id)}</a>`}</th><td data-r="Trabalho">${t}${ref !== nome && a > nivelAtual() && a < 99 ? `<small class="meta">Depois, ${ref} no nível ${a}</small>` : ''}</td><td data-r="Deixe ligado">${ligado(l)}</td><td data-r="Fixar">${f}</td></tr>`; }).join('')}</tbody></table></div>${passivasBase(x.p, por)}<p><a href="#/farm/postos">Ver o que desligar em cada Pal e por quê</a></p></section></div>`; };
   const nivelar = foco => { const era = BASES[b]?.k, n = nivelAtual(), f = fase(), px = proximas(), une = !!f.pede; BASES = basesAgora(ob); b = Math.max(0, BASES.findIndex(x => x.k === era));
     $('#pn', p).innerHTML = painel(BASES.flatMap(listaDe), ob);
-    $('#fs', p).innerHTML = `<div class="fase"><h2>${f.t}</h2><p>${f.d}</p><ol>${BASES.map(x => `<li><b>${x.n}</b><span>${x.o}</span></li>`).join('')}</ol>${px.length ? `<p class="ajuda">Mais para a frente: ${px.map(([l, t, pede]) => `${pede && n >= l ? 'com as construções da Civilização Antiga e o Extrator de Alta Pressão' : `no nível ${l}`}, ${t[0].toLowerCase() + t.slice(1)}`).join('; ')}.</p>` : ''}</div>`;
+    $('#fs', p).innerHTML = `<div class="fase"><h2>${f.t}</h2><p>${f.d}</p><ol>${BASES.map(x => `<li><b>${x.n}</b><span>${x.o}</span></li>`).join('')}</ol>${px.length ? `<p class="ajuda">Mais para a frente: ${px.map(([l, t, pede]) => `${pede && n >= l ? 'com as construções da Civilização Antiga' : `no nível ${l}`}, ${t[0].toLowerCase() + t.slice(1)}`).join('; ')}.</p>` : ''}</div>`;
     $('#or', p).innerHTML = (une ? ORDEM_FIM.map(o => [0, 0, ...o]) : ORDEM.filter(o => o[0] <= n && n <= o[1])).map(o => `<li><b>${o[2]}</b><span>${o[3]}</span></li>`).join('');
     const fontes = BASES.filter(x => x.manda), fim = BASES.find(x => x.k === 'Principal') || BASES.at(-1), guilda = n >= ob.get('GuildChest').l;
     $('#rd', p).innerHTML = BASES.length < 2 ? '' : `<h2>${guilda ? 'Tudo passa pelo Baú de Guilda' : 'O que levar de uma base para outra'}</h2><p class="ajuda">${guilda ? 'O conteúdo é o mesmo em todas as bases, mas a ração não é: cada base planta a própria comida.' : 'O Baú de Guilda abre no nível 41. Até lá, leve você mesmo quando passar por elas.'}</p><div class="rede">${fontes.filter(x => x !== fim).map(x => `<div><b>${x.n} manda</b><p>${manda(x)}</p></div>`).join('')}<div class="centro"><b>${fim.n} recebe e fabrica</b><p>${guilda ? 'Os Pals de Transporte guardam no Baú de Guilda sozinhos. ' : ''}Minério bruto, pedra, madeira e frutas ficam em baús comuns de cada base.</p></div></div>${guilda ? '<p><a href="#/farm/baus">Ver o que guardar em cada baú e como configurar os filtros</a></p>' : ''}`;
