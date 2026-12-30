@@ -66,11 +66,13 @@ export const sinc = {
 export let N = {}, PALS = [], PAL = {}, ITENS = [], ITEM = {}, HAB = {};
 // Valor de cada faixa “40 a 80%” em 0, 1, 2, 3 e 4 estrelas.
 export const estrelas = (E, id, texto) => (E[id] || []).filter(v => new RegExp(`(^|[^\\d,])${String(v[0]).replace('.', ',')} a ${String(v[4]).replace('.', ',')}(?![\\d,])`).test(texto)).map(v => { const u = texto.includes(`a ${String(v[4]).replace('.', ',')}%`) ? '%' : ''; return `<ol class="est" aria-label="Valor por estrelas">${v.map((x, i) => `<li><span>${i} ★</span><b>${num(x)}${u}</b></li>`).join('')}</ol>`; }).join('');
+// Existem nos arquivos do jogo, mas nunca foram lançados: ficam fora das listas e só têm a própria página.
+export const NAO_LANCADOS = new Set(['BlackFurDragon', 'ElecLion']);
 export async function basico() {
   if (PALS.length) return;
   const [n, p, i, h] = await Promise.all(['nomes', 'pals', 'itens', 'habilidades'].map(carregar));
-  N = n; PALS = p; ITENS = i; HAB = h;
-  p.forEach((x, k) => { x.i = k; x.b = semAcento(x.n); PAL[x.id] = x; });
+  N = n; PALS = p.filter(x => !NAO_LANCADOS.has(x.id)); ITENS = i; HAB = h;
+  p.forEach(x => { x.b = semAcento(x.n); x.i = NaN; PAL[x.id] = x; }); PALS.forEach((x, k) => { x.i = k; });
   i.forEach(x => { x.busca = semAcento(x.n); ITEM[x.id] = x; });
 }
 
